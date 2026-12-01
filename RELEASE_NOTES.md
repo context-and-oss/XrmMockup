@@ -1,9 +1,12 @@
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
+* No unreleased changes.
+<!-- END GENERATED RELEASE NOTES -->
+
+### 1.21.2 - 1 December 2026
 * Add: The ability to preserve user identity IDs when resetting the environment (#389)
 * Fix: EntityMatcher and implement 'not-_-with' (#388)
 * Fix: Fix permission analyzer impersonation coverage and incomplete-analysis reporting (#391)
-<!-- END GENERATED RELEASE NOTES -->
 
 ### 1.21.1 - 23 November 2026
 * Fix: Prevent record-level access from granting Create permission for a table (#387)
