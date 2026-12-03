@@ -135,7 +135,7 @@ namespace DG.Tools.XrmMockup
             // objects on write so one mockup cannot change another instance's choices.
             metadata = new MetadataSkeleton
             {
-                EntityMetadata = new SortedDictionary<string, EntityMetadata>(initData.Metadata.EntityMetadata),
+                EntityMetadata = new SortedDictionary<string, EntityMetadata>(initData.Metadata.EntityMetadata, StringComparer.Ordinal),
                 OptionSets = initData.Metadata.OptionSets?.ToArray() ?? Array.Empty<OptionSetMetadataBase>(),
                 DefaultStateStatus = initData.Metadata.DefaultStateStatus.ToDictionary(p => p.Key, p => new Dictionary<int, int>(p.Value)),
                 Currencies = initData.Metadata.Currencies, BaseOrganization = initData.Metadata.BaseOrganization,

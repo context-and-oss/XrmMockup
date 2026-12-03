@@ -708,6 +708,8 @@ namespace DG.Tools.XrmMockup.Internal
                 master = (MetadataSkeleton)serializer.ReadObject(stream);
             }
 
+            master.EntityMetadata = new SortedDictionary<string, EntityMetadata>(master.EntityMetadata, StringComparer.Ordinal);
+
             foreach (var file in metaDataFiles.Where(x => Path.GetFileName(x) != Path.GetFileName(pathToMetadata)))
             {
                 serializer = new DataContractSerializer(typeof(MetadataSkeleton));
