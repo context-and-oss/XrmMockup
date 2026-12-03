@@ -7,10 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
-* Add: Pass an actual user to verify their access (#390)
-* Add: Add reusable permission analysis snapshots (#392)
-* Add: Enhance Permission Analyzer with Interactive Web Explorer and UI Improvements (#393)
-* Fix: Fix permission analyzer impersonation coverage and incomplete-analysis reporting (#391)
+* No unreleased changes.
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.0.0 - 20 November 2026
