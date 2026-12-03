@@ -1,7 +1,10 @@
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
-* Fix: Use ordinal comparison for entity metadata catalogs (#394)
+* No unreleased changes.
 <!-- END GENERATED RELEASE NOTES -->
+
+### 1.21.3 - 3 December 2026
+* Fix: Use ordinal comparison for entity metadata catalogs (#394)
 
 ### 1.21.2 - 1 December 2026
 * Add: The ability to preserve user identity IDs when resetting the environment (#389)
