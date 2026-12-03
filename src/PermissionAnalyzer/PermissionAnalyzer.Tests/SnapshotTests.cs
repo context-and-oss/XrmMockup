@@ -4,10 +4,11 @@ using System.Text.Json;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
@@ -65,7 +66,7 @@ public class SnapshotTests
     }
 
     private static AnalysisSnapshot Snapshot(ManifestBuilder builder, IReadOnlyList<UnresolvedOperation>? diagnostics = null) =>
-        AnalysisSnapshot.Create(builder, new AnalysisProvenance("App.csproj", [], [], "config-hash", []), diagnostics ?? [], [Role], "test", "src/App/");
+        AnalysisSnapshot.Create(builder.Extracted(), new AnalysisProvenance("App.csproj", [], [], "config-hash", []), diagnostics ?? [], [Role], "test", "src/App/");
 
     private static string Json(Manifest manifest, bool coverage = false)
     {
@@ -91,7 +92,7 @@ public class SnapshotTests
     {
         var source = Builder();
         var snapshot = await RoundTrip(Snapshot(source));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         Assert.Equal(Json(source.Build()), Json(restored.Build()));
         Assert.Equal(Json(source.Build(Role.Privileges.Keys), true), Json(restored.Build(Role.Privileges.Keys), true));
         var role = Assert.Single(snapshot.RoleDefinitions()!);
@@ -114,7 +115,7 @@ public class SnapshotTests
     {
         var fresh = Builder();
         var snapshot = await RoundTrip(Snapshot(fresh));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         string[]? columns = column is null ? null : [column];
         fresh.AddOperation(message, table, columns); restored.AddOperation(message, table, columns);
         var scope = EntryPointSelector.Operation(message, table);
@@ -132,7 +133,7 @@ public class SnapshotTests
         fresh.AddEntryMethods(["App.Other"]);
         // Graph snapshots deliberately do not retain synthetic operations. Configured entry methods do persist.
         var snapshot = await RoundTrip(Snapshot(fresh));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         Assert.DoesNotContain(restored.Build().EntryPoints, e => e.Kind == EntryPointKind.Operation);
         Assert.Contains(restored.Build().EntryPoints, e => e.Id.StartsWith("method:App.Other", StringComparison.Ordinal));
         var scope = EntryPointSelector.Methods(["App.Run"]);
@@ -147,7 +148,7 @@ public class SnapshotTests
         var diagnostic = new UnresolvedOperation("source compilation", [], "unbound source", RunsAs.Caller,
             new RequirementSource(new SourceLocation("Broken.cs", 1, 1), []));
         var snapshot = await RoundTrip(Snapshot(Builder(), [diagnostic]));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         restored.AddOperation("WhoAmI", "systemuser");
         var manifest = restored.Build(scope: EntryPointSelector.Operation("WhoAmI", "systemuser")).WithDiagnostics(snapshot.Diagnostics);
         Assert.True(manifest.Incomplete);
@@ -200,7 +201,7 @@ public class SnapshotTests
         builder.Add(Analyze.Compile(source + "static class Names { public const string Table = \"account\"; }"));
         builder.Add(Analyze.Compile(source + "static class Names { public const string Table = \"contact\"; }"));
         var snapshot = await RoundTrip(Snapshot(builder));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         var manifest = restored.Build();
         Assert.Equal(Json(builder.Build()), Json(manifest));
         var step = manifest.Entry("plugin:P:Update:account:PostOperation");
@@ -229,7 +230,7 @@ public class SnapshotTests
         ]);
         builder.AddWorkflows([new WorkflowRegistration("Notify", "account", true, false, null, true, null)]);
         var snapshot = await RoundTrip(Snapshot(builder));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         Assert.Equal(Json(builder.Build()), Json(restored.Build()));
         // Metadata-only/external steps must remain available to new operations, not just reported entry points.
         builder.AddOperation("Create", "account", []); restored.AddOperation("Create", "account", []);
@@ -336,6 +337,10 @@ public class SnapshotTests
                 Assert.True(checkedReport.RootElement.TryGetProperty("result", out _));
 
             Directory.Delete(sourceDirectory, recursive: true);
+            var sdkReplay = XrmMockup.PermissionAnalyzer.PermissionAnalysis.LoadSnapshot(snapshotPath);
+            var sdkManifest = sdkReplay.Analyze(XrmMockup.PermissionAnalyzer.PermissionScope.ForOperation("Create", "account"),
+                new XrmMockup.PermissionAnalyzer.PermissionMetadata { RoleGovernedTables = ["account"] });
+            Assert.Contains(sdkManifest.AllRequirements, r => r.Table == "account" && r.Privilege == Privilege.Create);
             Assert.Equal(ExitCodes.Success, await Run("--snapshot", snapshotPath, "--entry", "App.Run", "--no-roles",
                 "--format", "json", "--output", report));
             using var document = JsonDocument.Parse(await File.ReadAllTextAsync(report));
@@ -363,7 +368,7 @@ public class SnapshotTests
             }
             """));
         var snapshot = await RoundTrip(Snapshot(builder));
-        var restored = ManifestBuilder.Restore(Analyze.Root, snapshot.Graph);
+        var restored = AnalysisBuilder.Restore(Analyze.Root, snapshot.Graph);
         Assert.Equal(Json(builder.Build()), Json(restored.Build()));
         Assert.True(Assert.Single(restored.Build().EntryPoints).Truncated);
         Assert.True(restored.Build().Incomplete);
@@ -407,7 +412,7 @@ public class SnapshotTests
             var node = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!;
             node["graph"]!["nodes"]!.AsArray().Add((System.Text.Json.Nodes.JsonNode?)null);
             await File.WriteAllTextAsync(path, node.ToJsonString());
-            Assert.Contains("null facts", Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path)).Message);
+            Assert.Contains("null facts", Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path)).Message);
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
@@ -420,7 +425,7 @@ public class SnapshotTests
     public void RejectsReportsMalformedFilesAndUnsupportedSchemas(string content, string error)
     {
         var path = Path.GetTempFileName();
-        try { File.WriteAllText(path, content); Assert.Contains(error, Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path)).Message); }
+        try { File.WriteAllText(path, content); Assert.Contains(error, Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path)).Message); }
         finally { File.Delete(path); }
     }
 

@@ -2,6 +2,8 @@ using System.Text.Json;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
@@ -16,7 +18,7 @@ internal sealed class SecurityModel(string root, ExtractedAnalysis graph,
     PermissionsConfiguration configuration, CoverageOptions? defaults, AnalysisProvenance? inputs,
     bool requirementsOnly = false, IReadOnlyList<TableColumnCatalog>? columnCatalog = null, ExplorerUsers? users = null)
 {
-    internal ExplorerUsers Users => !requirementsOnly && users is not null ? users : throw new ToolException("Connected user lookup is unavailable in this session.");
+    internal ExplorerUsers Users => !requirementsOnly && users is not null ? users : throw new AnalysisInputException("Connected user lookup is unavailable in this session.");
 
     internal object Catalog()
     {
@@ -60,15 +62,15 @@ internal sealed class SecurityModel(string root, ExtractedAnalysis graph,
             "function" => EntryPointSelector.Function(query.Target!),
             "method" => EntryPointSelector.Methods([query.Target!]),
             "operation" => EntryPointSelector.Operation(query.Message!, query.Target!),
-            _ => throw new ToolException("Unknown query scope.")
+            _ => throw new AnalysisInputException("Unknown query scope.")
         };
         if (query.Scope == "method") builder.AddEntryMethods([query.Target!]);
         if (query.Scope == "operation") builder.AddOperation(query.Message!, query.Target!, query.Attributes.Length == 0 ? null : query.Attributes);
         var noRoles = requirementsOnly || query.NoRoles;
         if (requirementsOnly && (query.Roles.Length > 0 || query.CallerRoles.Length > 0 || query.UserSelection is not null || query.CallerUserSelection is not null))
-            throw new ToolException("This session was started with --no-roles.");
+            throw new AnalysisInputException("This session was started with --no-roles.");
         var manifest = builder.Build(noRoles ? null : roles?.SelectMany(r => r.Privileges.Keys), scope).WithDiagnostics(diagnostics);
-        if (scope is not null && manifest.EntryPoints.Count == 0) throw new ToolException($"No entry point matches {scope}");
+        if (scope is not null && manifest.EntryPoints.Count == 0) throw new AnalysisInputException($"No entry point matches {scope}");
         // Empty selections retain startup/configured identities. Explicit selections replace only their identity.
         var selected = noRoles ? null : CoverageSetup.Create(roles, query.Roles, query.CallerRoles, configuration,
             requireRoles: false, query.UserSelection is { } userId ? Users.Selection(userId, false) : query.Roles.Length == 0 ? defaults?.Roles : null,
@@ -82,9 +84,9 @@ internal sealed class SecurityModel(string root, ExtractedAnalysis graph,
         return document.RootElement.Clone();
     }
 
-    private ManifestBuilder Builder()
+    private AnalysisBuilder Builder()
     {
-        var builder = ManifestBuilder.Restore(root, graph);
+        var builder = AnalysisBuilder.Restore(root, graph);
         builder.AddEntryMethods(configuration.EntryPoints);
         return builder;
     }
@@ -105,18 +107,18 @@ internal sealed record SecurityQuery(string Scope = "all", string? Target = null
     internal void Validate()
     {
         if (Scope is not ("all" or "plugin" or "custom-api" or "function" or "method" or "operation"))
-            throw new ToolException("Unknown query scope.");
-        if (Scope != "all" && string.IsNullOrWhiteSpace(Target)) throw new ToolException("A query target is required.");
+            throw new AnalysisInputException("Unknown query scope.");
+        if (Scope != "all" && string.IsNullOrWhiteSpace(Target)) throw new AnalysisInputException("A query target is required.");
         if (Scope == "operation" && (string.IsNullOrWhiteSpace(Message) || OperationRequest.Parse($"{Message} {Target}", Attributes) is null))
-            throw new ToolException("An operation needs a message and table, such as Update account.");
+            throw new AnalysisInputException("An operation needs a message and table, such as Update account.");
         foreach (var values in new[] { Attributes, Roles, CallerRoles, Tables, Privileges })
             if (values.Length > 100 || values.Any(v => string.IsNullOrWhiteSpace(v) || v.Length > 1024))
-                throw new ToolException("Query lists must contain at most 100 nonempty values, each at most 1024 characters.");
-        if ((Target?.Length ?? 0) > 1024 || (Message?.Length ?? 0) > 1024) throw new ToolException("Query target is too long.");
+                throw new AnalysisInputException("Query lists must contain at most 100 nonempty values, each at most 1024 characters.");
+        if ((Target?.Length ?? 0) > 1024 || (Message?.Length ?? 0) > 1024) throw new AnalysisInputException("Query target is too long.");
         foreach (var selection in new[] { UserSelection, CallerUserSelection })
-            if (selection is not null && (selection.Length != 32 || !selection.All(Uri.IsHexDigit))) throw new ToolException("Invalid user selection. Look up the user again.");
+            if (selection is not null && (selection.Length != 32 || !selection.All(Uri.IsHexDigit))) throw new AnalysisInputException("Invalid user selection. Look up the user again.");
         if (UserSelection is not null && Roles.Length > 0 || CallerUserSelection is not null && CallerRoles.Length > 0)
-            throw new ToolException("Choose either a live user or explicit roles for each identity.");
-        if (NoRoles && (Roles.Length > 0 || CallerRoles.Length > 0 || UserSelection is not null || CallerUserSelection is not null)) throw new ToolException("Requirements-only queries cannot select roles.");
+            throw new AnalysisInputException("Choose either a live user or explicit roles for each identity.");
+        if (NoRoles && (Roles.Length > 0 || CallerRoles.Length > 0 || UserSelection is not null || CallerUserSelection is not null)) throw new AnalysisInputException("Requirements-only queries cannot select roles.");
     }
 }

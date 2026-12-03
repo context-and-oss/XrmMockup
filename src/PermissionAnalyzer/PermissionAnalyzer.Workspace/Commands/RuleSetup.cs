@@ -1,4 +1,5 @@
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Commands;
@@ -14,12 +15,12 @@ internal static class RuleSetup
     private static RequestRule Rule(RuleConfiguration rule, int index)
     {
         var setting = $"{PermissionsConfiguration.SectionPath}:Rules:{index}";
-        if (string.IsNullOrWhiteSpace(rule.Message)) throw new ToolException($"{setting} has no Message");
+        if (string.IsNullOrWhiteSpace(rule.Message)) throw new AnalysisInputException($"{setting} has no Message");
 
         var checks = new List<RuleCheck>();
         if (rule.Privileges.Length > 0)
         {
-            if (string.IsNullOrWhiteSpace(rule.Target)) throw new ToolException($"{setting} has Privileges but no Target");
+            if (string.IsNullOrWhiteSpace(rule.Target)) throw new AnalysisInputException($"{setting} has Privileges but no Target");
             checks.Add(Check(rule.Privileges, setting) with { Member = rule.Target.Trim() });
         }
         checks.AddRange(rule.Checks.Select((check, i) => Check(check, $"{setting}:Checks:{i}")));
@@ -32,7 +33,7 @@ internal static class RuleSetup
             Requests = Blank(rule.Requests),
             GlobalPrivileges = GlobalPrivileges(rule.GlobalPrivileges, setting),
             Assumption = Blank(rule.Assumption),
-            Unresolved = rule.Unresolved.Select(r => Blank(r) ?? throw new ToolException($"{setting} has an empty Unresolved entry")).Distinct(StringComparer.Ordinal).OrderBy(r => r, StringComparer.Ordinal).ToList(),
+            Unresolved = rule.Unresolved.Select(r => Blank(r) ?? throw new AnalysisInputException($"{setting} has an empty Unresolved entry")).Distinct(StringComparer.Ordinal).OrderBy(r => r, StringComparer.Ordinal).ToList(),
             Enforced = rule.Enforced ?? true,
             FiresOn = Blank(rule.FiresOn)?.ToLowerInvariant(),
             StepMessage = Blank(rule.StepMessage),
@@ -42,7 +43,7 @@ internal static class RuleSetup
     private static IReadOnlyList<string> GlobalPrivileges(IEnumerable<string> privileges, string setting)
     {
         var names = privileges.Select(p => p?.Trim() ?? "").ToList();
-        if (names.Any(n => n.Length == 0)) throw new ToolException($"{setting} has an empty GlobalPrivileges entry");
+        if (names.Any(n => n.Length == 0)) throw new AnalysisInputException($"{setting} has an empty GlobalPrivileges entry");
         return names.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
@@ -50,8 +51,8 @@ internal static class RuleSetup
     {
         var member = Blank(check.Member);
         var table = Blank(check.Table);
-        if ((member is null) == (table is null)) throw new ToolException($"{setting} needs either a Member or a Table");
-        if (check.Privileges.Length == 0) throw new ToolException($"{setting} has no Privileges");
+        if ((member is null) == (table is null)) throw new AnalysisInputException($"{setting} needs either a Member or a Table");
+        if (check.Privileges.Length == 0) throw new AnalysisInputException($"{setting} has no Privileges");
 
         return Check(check.Privileges, setting) with { Member = member, Table = table?.ToLowerInvariant(), When = Blank(check.When) };
     }
@@ -64,9 +65,9 @@ internal static class RuleSetup
         {
             if (text.StartsWith('$'))
             {
-                if (accessMask is not null) throw new ToolException($"{setting} has more than one $ privilege");
+                if (accessMask is not null) throw new AnalysisInputException($"{setting} has more than one $ privilege");
                 accessMask = text.Substring(1);
-                if (accessMask.Length == 0) throw new ToolException($"{setting} has a $ privilege without a member");
+                if (accessMask.Length == 0) throw new AnalysisInputException($"{setting} has a $ privilege without a member");
             }
             else if (ParsePrivilege(text) is { } privilege)
             {
@@ -74,7 +75,7 @@ internal static class RuleSetup
             }
             else
             {
-                throw new ToolException(
+                throw new AnalysisInputException(
                     $"{setting} has an unknown privilege '{text}'. Use one of {PrivilegeNames}, " +
                     "or $Member for the rights a member grants");
             }

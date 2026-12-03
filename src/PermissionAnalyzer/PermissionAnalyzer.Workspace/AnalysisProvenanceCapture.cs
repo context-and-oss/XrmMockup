@@ -1,14 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
-using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
-namespace XrmMockup.PermissionAnalyzer.Tool.Output;
+namespace XrmMockup.PermissionAnalyzer.Workspace;
 
-/// <summary>Stable inputs only. Authentication and live lookup timestamps are deliberately excluded.</summary>
-internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedProject> Projects, IReadOnlyList<string> Exclusions,
-    string ConfigurationHash, IReadOnlyList<InputFingerprint> Metadata)
+internal static class AnalysisProvenanceCapture
 {
     public static AnalysisProvenance Create(AnalysisSettings settings, PermissionsConfiguration permissions,
         IReadOnlyList<LoadedProject> projects, bool noRoles)
@@ -16,8 +14,7 @@ internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedPro
         var root = Path.GetDirectoryName(settings.Target)!;
         string Relative(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
         // Role assignments belong to coverage, not the role-free requirement artifact.
-        var effective = noRoles ? permissions with { Principals = [], Users = [], Suppress = [] } : permissions;
-        var configurationHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson(effective)))).ToLowerInvariant();
+        var configurationHash = ConfigurationHash(permissions, noRoles);
         var files = settings.MetadataDirectory is { } directory
             ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
                 .Where(f => !noRoles || !Path.GetRelativePath(directory, f).Replace('\\', '/').StartsWith("SecurityRoles/", StringComparison.Ordinal))
@@ -25,6 +22,26 @@ internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedPro
                 .Select(f => new InputFingerprint(Relative(f), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))).ToLowerInvariant())).ToList()
             : [];
         return new AnalysisProvenance(Relative(settings.Target), projects, settings.ExcludeProjects.Distinct(StringComparer.Ordinal).OrderBy(e => e, StringComparer.Ordinal).ToList(), configurationHash, files);
+    }
+
+    internal static string ConfigurationHash(PermissionsConfiguration permissions, bool noRoles)
+    {
+        var effective = noRoles ? permissions with { Principals = [], Users = [], Suppress = [] } : permissions;
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson(effective)))).ToLowerInvariant();
+    }
+
+    internal static string RepositoryPath(string root)
+    {
+        var full = Path.GetFullPath(root);
+        for (var directory = new DirectoryInfo(full); directory is not null; directory = directory.Parent)
+        {
+            var git = Path.Combine(directory.FullName, ".git");
+            if (!Directory.Exists(git) && !File.Exists(git)) continue;
+
+            var relative = Path.GetRelativePath(directory.FullName, full).Replace('\\', '/');
+            return relative == "." ? "" : relative + "/";
+        }
+        return "";
     }
 
     private static string CanonicalJson(PermissionsConfiguration configuration)
@@ -53,5 +70,3 @@ internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedPro
         }
     }
 }
-
-internal sealed record InputFingerprint(string Path, string Sha256);

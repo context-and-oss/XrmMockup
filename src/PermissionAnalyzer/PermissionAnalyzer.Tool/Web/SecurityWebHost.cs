@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Web;
@@ -27,7 +28,7 @@ internal static class SecurityWebHost
 
     internal static async Task RunAsync(SecurityModel model, int port, ILogger logger, CancellationToken cancellationToken, Action<string>? openBrowser = null)
     {
-        if (port is < 1 or > 65535) throw new ToolException("Web port must be between 1 and 65535.");
+        if (port is < 1 or > 65535) throw new AnalysisInputException("Web port must be between 1 and 65535.");
         var address = $"http://127.0.0.1:{port}/";
         var authority = $"127.0.0.1:{port}";
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -51,7 +52,7 @@ internal static class SecurityWebHost
             { logger.LogDebug(ex, "Web client disconnected"); }
         });
         try { await app.StartAsync(cancellationToken); }
-        catch (IOException ex) { throw new ToolException($"Cannot start web UI at {address}: {ex.Message}. Try another --port."); }
+        catch (IOException ex) { throw new AnalysisInputException($"Cannot start web UI at {address}: {ex.Message}. Try another --port."); }
         logger.LogInformation("Security model web UI: {Address} (local only). Press Ctrl+C to stop", address);
         if (!cancellationToken.IsCancellationRequested) openBrowser?.Invoke(address);
         await app.WaitForShutdownAsync(cancellationToken);
@@ -115,7 +116,7 @@ internal static class SecurityWebHost
         {
             await evaluation.WaitAsync(cancellationToken);
             try { await WriteAsync(response, JsonSerializer.Serialize(model.Users.Status, JsonOptions), cancellationToken); }
-            catch (ToolException ex) { await ErrorAsync(response, 400, ex.Message, cancellationToken); }
+            catch (AnalysisInputException ex) { await ErrorAsync(response, 400, ex.Message, cancellationToken); }
             finally { evaluation.Release(); }
             return;
         }
@@ -169,7 +170,7 @@ internal static class SecurityWebHost
         catch (QueryTooLargeException) { await ErrorAsync(response, 413, "Query exceeds 64 KiB.", cancellationToken); }
         catch (Microsoft.AspNetCore.Http.BadHttpRequestException ex) { await ErrorAsync(response, ex.StatusCode, "Invalid query request.", cancellationToken); }
         catch (JsonException) { await ErrorAsync(response, 400, "Invalid query JSON.", cancellationToken); }
-        catch (ToolException ex) { await ErrorAsync(response, 400, ex.Message, cancellationToken); }
+        catch (AnalysisInputException ex) { await ErrorAsync(response, 400, ex.Message, cancellationToken); }
         catch (Exception ex) when (ex is not (OperationCanceledException or IOException))
         {
             logger.LogError(ex, "Security model query failed");

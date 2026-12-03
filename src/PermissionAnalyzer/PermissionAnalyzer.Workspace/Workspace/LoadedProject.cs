@@ -1,11 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
 /// <summary>Loaded framework variants and source contents, including generated trees.</summary>
-internal sealed record LoadedProject(string Path, string Name, IReadOnlyList<string> Symbols, string SourceHash, bool PluginCode)
+internal static class LoadedProjectCapture
 {
     public static LoadedProject Of(Project project, Compilation compilation, string root, bool pluginCode, CancellationToken cancellationToken)
     {

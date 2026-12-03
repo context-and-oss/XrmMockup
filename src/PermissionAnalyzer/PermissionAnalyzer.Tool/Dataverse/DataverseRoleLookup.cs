@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.PowerPlatform.Dataverse.Client;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 
@@ -19,14 +20,14 @@ internal static class DataverseRoleLookup
     {
         if (request.User is null && request.CallerUser is null) return (null, null);
         if (roles is null || roles.Count == 0)
-            throw new ToolException("User role lookup needs downloaded security roles. Pass --metadata with a folder that has SecurityRoles.");
+            throw new AnalysisInputException("User role lookup needs downloaded security roles. Pass --metadata with a folder that has SecurityRoles.");
 
         var connection = CreateConnectionConfiguration(request, configuration);
         using var connectionLifetime = connection as IDisposable;
         var url = connection["DataverseUrl"] ?? connection["DATAVERSE_URL"];
         if (!Uri.TryCreate(url, UriKind.Absolute, out var environment) || environment.Scheme != Uri.UriSchemeHttps ||
             !string.IsNullOrEmpty(environment.UserInfo) || !string.IsNullOrEmpty(environment.Query) || !string.IsNullOrEmpty(environment.Fragment))
-            throw new ToolException("Set DataverseUrl (or --dataverse-url) to an HTTPS Dataverse environment URL.");
+            throw new AnalysisInputException("Set DataverseUrl (or --dataverse-url) to an HTTPS Dataverse environment URL.");
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(connection);
@@ -38,7 +39,7 @@ internal static class DataverseRoleLookup
         {
             cancellationToken.ThrowIfCancellationRequested();
             var client = provider.GetRequiredService<ServiceClient>();
-            if (!client.IsReady) throw new ToolException("Dataverse connection failed. Check the connection and authentication settings.");
+            if (!client.IsReady) throw new AnalysisInputException("Dataverse connection failed. Check the connection and authentication settings.");
             var resolver = new UserRoleResolver(client);
             var readAt = DateTimeOffset.UtcNow;
             var user = request.User is { } username ? resolver.Resolve(username, roles, environment.AbsoluteUri,

@@ -83,19 +83,8 @@ internal sealed class SarifManifestWriter(ReportFilter? filter = null, string so
     /// The analysis root relative to the repository it is in, the nearest directory up with a <c>.git</c> folder or
     /// file, with forward slashes and a trailing one; empty at the repository root or outside a repository.
     /// </summary>
-    public static string RepositoryPath(string root)
-    {
-        var full = Path.GetFullPath(root);
-        for (var directory = new DirectoryInfo(full); directory is not null; directory = directory.Parent)
-        {
-            var git = Path.Combine(directory.FullName, ".git");
-            if (!Directory.Exists(git) && !File.Exists(git)) continue;
-
-            var relative = Path.GetRelativePath(directory.FullName, full).Replace('\\', '/');
-            return relative == "." ? "" : relative + "/";
-        }
-        return "";
-    }
+    public static string RepositoryPath(string root) =>
+        XrmMockup.PermissionAnalyzer.Workspace.AnalysisProvenanceCapture.RepositoryPath(root);
 
     /// <summary>
     /// A result per call site and privilege the roles lack, or can't check, merged over the entry points that reach it.

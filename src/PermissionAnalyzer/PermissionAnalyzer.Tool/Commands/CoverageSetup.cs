@@ -1,5 +1,6 @@
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Commands;
@@ -28,7 +29,7 @@ internal static class CoverageSetup
         if (!given && configuration.Principals.Count == 0 && configuration.Users.Count == 0)
         {
             if (!requireRoles) return null;
-            throw new ToolException(
+            throw new AnalysisInputException(
                 $"No roles to check against. Pass {CliOptions.Role.Primary}, or map the application user's roles in " +
                 $"{PermissionsConfiguration.SectionPath}:Principals or users' roles in {PermissionsConfiguration.SectionPath}:Users");
         }
@@ -37,7 +38,7 @@ internal static class CoverageSetup
         {
             // Without metadata a plain run lists what the code needs; the missing metadata is already warned about
             if (!given && !requireRoles) return null;
-            throw new ToolException($"No security roles loaded, so there is nothing to check against. Pass {CliOptions.Metadata.Primary} with a folder that has SecurityRoles");
+            throw new AnalysisInputException($"No security roles loaded, so there is nothing to check against. Pass {CliOptions.Metadata.Primary} with a folder that has SecurityRoles");
         }
 
         var catalog = new RoleCatalog(roles);
@@ -68,11 +69,11 @@ internal static class CoverageSetup
     internal static string UserId(string key) =>
         Guid.TryParse(key, out var id)
             ? id.ToString("D")
-            : throw new ToolException($"{PermissionsConfiguration.SectionPath}:Users:{key} isn't a user id. Use the systemuserid, such as 6f1c2a9e-0000-4000-8000-000000000001");
+            : throw new AnalysisInputException($"{PermissionsConfiguration.SectionPath}:Users:{key} isn't a user id. Use the systemuserid, such as 6f1c2a9e-0000-4000-8000-000000000001");
 
     private static RoleSet Resolve(RoleCatalog catalog, IReadOnlyList<string> names, string origin, string setting)
     {
-        if (names.Count == 0) throw new ToolException($"{setting} has no roles");
+        if (names.Count == 0) throw new AnalysisInputException($"{setting} has no roles");
 
         var found = new List<RoleDefinition>();
         foreach (var name in names)
@@ -81,7 +82,7 @@ internal static class CoverageSetup
             if (matches.Count == 0)
             {
                 var suggestions = catalog.Suggest(name);
-                throw new ToolException(
+                throw new AnalysisInputException(
                     $"Unknown security role '{name}' in {setting}." +
                     (suggestions.Count > 0 ? $" Did you mean {string.Join(", ", suggestions.Select(s => $"'{s}'"))}?" : ""));
             }
@@ -100,14 +101,14 @@ internal static class CoverageSetup
             {
                 return new Suppression("", null, suppression.Reason, name.Trim());
             }
-            throw new ToolException($"{setting} has no Table. Leave it out only to suppress a privilege not tied to a table by its name, such as prvActOnBehalfOfAnotherUser");
+            throw new AnalysisInputException($"{setting} has no Table. Leave it out only to suppress a privilege not tied to a table by its name, such as prvActOnBehalfOfAnotherUser");
         }
 
         Privilege? privilege = null;
         if (suppression.Privilege is { } text)
         {
             privilege = RuleSetup.ParsePrivilege(text)
-                ?? throw new ToolException($"{setting} has an unknown Privilege '{text}'. Use one of {RuleSetup.PrivilegeNames}");
+                ?? throw new AnalysisInputException($"{setting} has an unknown Privilege '{text}'. Use one of {RuleSetup.PrivilegeNames}");
         }
         return new Suppression(suppression.Table.Trim().ToLowerInvariant(), privilege, suppression.Reason);
     }

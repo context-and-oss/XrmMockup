@@ -6,10 +6,9 @@ using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Extraction;
 using XrmMockup.PermissionAnalyzer.Core.Graph;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Metadata;
+using XrmMockup.PermissionAnalyzer.Engine;
 
-namespace XrmMockup.PermissionAnalyzer.Tool.Snapshots;
+namespace XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 /// <summary>
 /// A complete extraction, not a filtered report. Schema changes include changes to extraction/evaluation
@@ -30,10 +29,10 @@ internal sealed record AnalysisSnapshot(
     internal const int CurrentSchemaVersion = 1;
     private const string SnapshotKind = "xrmmockup-permissions-snapshot";
 
-    internal static AnalysisSnapshot Create(ManifestBuilder builder, AnalysisProvenance inputs,
+    internal static AnalysisSnapshot Create(ExtractedAnalysis graph, AnalysisProvenance inputs,
         IReadOnlyList<UnresolvedOperation> diagnostics, IReadOnlyList<RoleDefinition>? roles,
         string version, string sourceRoot, IReadOnlyList<TableColumnCatalog>? columnCatalog = null) => new(SnapshotKind, CurrentSchemaVersion, version, sourceRoot,
-            inputs, builder.Extracted(), diagnostics.OrderBy(d => d.Source.Location)
+            inputs, graph, diagnostics.OrderBy(d => d.Source.Location)
                 .ThenBy(d => d.Operation, StringComparer.Ordinal).ThenBy(d => d.Reason, StringComparer.Ordinal).ToList(),
             roles?.OrderBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.RoleId)
                 .Select(SnapshotRole.Of).ToList(),
@@ -49,9 +48,9 @@ internal sealed record AnalysisSnapshot(
             using var document = JsonDocument.Parse(File.ReadAllBytes(path), new JsonDocumentOptions { MaxDepth = 256 });
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("kind", out var kind) || kind.GetString() != SnapshotKind)
-                throw new ToolException("Not a permission analysis snapshot. Create one with --save-snapshot; a JSON report cannot be replayed.");
+                throw new AnalysisInputException("Not a permission analysis snapshot. Create one with --save-snapshot; a JSON report cannot be replayed.");
             if (!root.TryGetProperty("schemaVersion", out var version) || !version.TryGetInt32(out var number) || number != CurrentSchemaVersion)
-                throw new ToolException($"Unsupported permission snapshot schema. This analyzer supports version {CurrentSchemaVersion}; recreate the snapshot with this analyzer.");
+                throw new AnalysisInputException($"Unsupported permission snapshot schema. This analyzer supports version {CurrentSchemaVersion}; recreate the snapshot with this analyzer.");
             // The column catalog is required, even when capture had no entity metadata.
             if (!root.TryGetProperty("columnCatalog", out var catalog)
                 || catalog.ValueKind != JsonValueKind.Array) throw new JsonException("Missing column catalog");
@@ -67,7 +66,7 @@ internal sealed record AnalysisSnapshot(
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            throw new ToolException($"Cannot read permission snapshot '{path}': {ex.Message}");
+            throw new AnalysisInputException($"Cannot read permission snapshot '{path}': {ex.Message}");
         }
     }
 
@@ -84,8 +83,12 @@ internal sealed record AnalysisSnapshot(
         var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllTextAsync(temporary, Encoding.UTF8.GetString(bytes) + "\n", new UTF8Encoding(false), cancellationToken);
-            File.Move(temporary, fullPath, overwrite: true);
+            var contents = new UTF8Encoding(false).GetBytes(Encoding.UTF8.GetString(bytes) + "\n");
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                await output.WriteAsync(contents, 0, contents.Length, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
+            else File.Move(temporary, fullPath);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

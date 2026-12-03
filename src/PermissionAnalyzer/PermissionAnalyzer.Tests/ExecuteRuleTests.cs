@@ -1,5 +1,5 @@
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 
@@ -419,7 +419,7 @@ public class ExecuteRuleTests
     [InlineData("""[{ "Message": "ctx_A", "GlobalPrivileges": [" "] }]""", "XrmMockup:Permissions:Rules:0 has an empty GlobalPrivileges entry")]
     public void ConfiguredRuleMistakesNameTheSetting(string rules, string error)
     {
-        var exception = Assert.Throws<ToolException>(() => RuleSetup.Create(Configuration(rules)));
+        var exception = Assert.Throws<AnalysisInputException>(() => RuleSetup.Create(Configuration(rules)));
 
         Assert.StartsWith(error, exception.Message);
     }

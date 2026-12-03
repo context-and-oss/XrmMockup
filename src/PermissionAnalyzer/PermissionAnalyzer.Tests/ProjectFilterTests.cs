@@ -1,4 +1,4 @@
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
@@ -84,7 +84,7 @@ public class ProjectFilterTests
             var settings = AnalysisSettings.Resolve(null, null, configuration, pluginSolutions: [Path.Combine(directory, "plugins", "Plugins.slnx")]);
             Assert.Equal([Path.Combine(directory, "plugins", "Plugins.slnx")], settings.PluginSolutions);
 
-            var missing = Assert.Throws<ToolException>(() => AnalysisSettings.Resolve(null, null, configuration, pluginSolutions: [Path.Combine(directory, "Missing.sln")]));
+            var missing = Assert.Throws<AnalysisInputException>(() => AnalysisSettings.Resolve(null, null, configuration, pluginSolutions: [Path.Combine(directory, "Missing.sln")]));
             Assert.Equal($"Plugin solution or project not found: {Path.Combine(directory, "Missing.sln")}", missing.Message);
         }
         finally

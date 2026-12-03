@@ -6,7 +6,7 @@ namespace XrmMockup.PermissionAnalyzer.Core.Analysis;
 /// <summary>
 /// Limits an analysis to some entry points: <c>--plugin</c>, <c>--custom-api</c>, <c>--function</c> or
 /// <c>--operation</c>.
-/// Explicit methods (<c>--entry</c>) are added with <see cref="ManifestBuilder.AddEntryMethods"/> instead.
+/// Explicit methods (<c>--entry</c>) are added with <see cref="AnalysisBuilder.AddEntryMethods"/> instead.
 /// </summary>
 public sealed class EntryPointSelector
 {
@@ -47,16 +47,16 @@ public sealed class EntryPointSelector
             && (Same(EntryPointIds.FunctionName(e.Id), name) || Same(EntryPointIds.QualifiedFunctionName(e.Id), name)));
 
     /// <summary>
-    /// Methods added with <see cref="ManifestBuilder.AddEntryMethods"/>, by the same names.
+    /// Methods added with <see cref="AnalysisBuilder.AddEntryMethods"/>, by the same names.
     /// </summary>
     public static EntryPointSelector Methods(IReadOnlyList<string> methods) =>
         new($"--entry {string.Join(" --entry ", methods)}", e =>
             e.Kind == EntryPointKind.Method
             && EntryPointIds.MethodId(e.Id) is { } id
-            && methods.Any(m => ManifestBuilder.MatchesMethod(id, m)));
+            && methods.Any(m => AnalysisBuilder.MatchesMethod(id, m)));
 
     /// <summary>
-    /// The operation added with <see cref="ManifestBuilder.AddOperation"/> for <paramref name="message"/> on
+    /// The operation added with <see cref="AnalysisBuilder.AddOperation"/> for <paramref name="message"/> on
     /// <paramref name="table"/>, by the same names: the message or its request type, such as <c>CreateRequest</c>.
     /// </summary>
     public static EntryPointSelector Operation(string message, string table)

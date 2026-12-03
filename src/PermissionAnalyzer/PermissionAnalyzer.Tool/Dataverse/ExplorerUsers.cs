@@ -9,6 +9,7 @@ using Microsoft.Xrm.Sdk.Query;
 using Microsoft.Crm.Sdk.Messages;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 
@@ -47,9 +48,9 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
 
     internal async Task<ExplorerConnection> ConnectAsync(UserConnectionRequest request, CancellationToken cancellationToken)
     {
-        if (roles is not { Count: > 0 }) throw new ToolException("User lookup needs local security-role metadata. Load metadata or a saved analysis that contains roles.");
+        if (roles is not { Count: > 0 }) throw new AnalysisInputException("User lookup needs local security-role metadata. Load metadata or a saved analysis that contains roles.");
         ValidateConnection(request);
-        if (connection is not null) throw new ToolException("Disconnect before connecting to another environment.");
+        if (connection is not null) throw new AnalysisInputException("Disconnect before connecting to another environment.");
         ConnectedService? next = null;
         try
         {
@@ -75,13 +76,13 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
             return Status;
         }
         catch (OperationCanceledException) { next?.Dispose(); throw; }
-        catch { next?.Dispose(); throw new ToolException("Could not connect to Dataverse. Check the environment URL and complete sign-in in the local browser or terminal, then try again."); }
+        catch { next?.Dispose(); throw new AnalysisInputException("Could not connect to Dataverse. Check the environment URL and complete sign-in in the local browser or terminal, then try again."); }
     }
 
     internal async Task<IReadOnlyList<ExplorerUser>> SearchAsync(string search, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(search) || search.Trim().Length is < 2 or > 200)
-            throw new ToolException("Enter between 2 and 200 characters of a user's name or email.");
+            throw new AnalysisInputException("Enter between 2 and 200 characters of a user's name or email.");
         var service = RequireConnection();
         return await Task.Run(() =>
         {
@@ -103,17 +104,17 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
 
     internal async Task<ExplorerSelection> ResolveAsync(UserResolveRequest request, CancellationToken cancellationToken)
     {
-        if (request.UserId == Guid.Empty) throw new ToolException("Choose a user from the search results.");
+        if (request.UserId == Guid.Empty) throw new AnalysisInputException("Choose a user from the search results.");
         var service = RequireConnection();
-        if (selections.Count >= 100) throw new ToolException("This session has reached its user-selection limit. Disconnect and reconnect to clear it.");
+        if (selections.Count >= 100) throw new AnalysisInputException("This session has reached its user-selection limit. Disconnect and reconnect to clear it.");
         return await Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             var query = UserQuery(); query.TopCount = 1; query.Criteria.AddCondition("systemuserid", ConditionOperator.Equal, request.UserId);
             var entity = service.RetrieveMultiple(query).Entities.SingleOrDefault()
-                ?? throw new ToolException("The selected user is no longer available. Search again.");
+                ?? throw new AnalysisInputException("The selected user is no longer available. Search again.");
             var user = User(entity);
-            if (user.Disabled) throw new ToolException("This user is disabled. Choose an enabled user.");
+            if (user.Disabled) throw new AnalysisInputException("This user is disabled. Choose an enabled user.");
             var readAt = DateTimeOffset.UtcNow;
             var resolved = new UserRoleResolver(service).Resolve(user.Id, user.Upn ?? user.Email ?? user.Name,
                 roles!, environmentUrl!, request.IsCaller ? CliOptions.CallerUser.Primary : CliOptions.User.Primary, readAt, cancellationToken);
@@ -128,7 +129,7 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
     {
         RequireConnection();
         if (!selections.TryGetValue(id, out var selected) || selected.IsCaller != isCaller)
-            throw new ToolException("The selected user has expired or belongs to a different identity. Look up the user again.");
+            throw new AnalysisInputException("The selected user has expired or belongs to a different identity. Look up the user again.");
         return selected.Roles;
     }
 
@@ -139,7 +140,7 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
         return Status;
     }
     public void Dispose() => Disconnect();
-    private IOrganizationService RequireConnection() => connection?.Service ?? throw new ToolException("Connect to Dataverse before looking up or using live users.");
+    private IOrganizationService RequireConnection() => connection?.Service ?? throw new AnalysisInputException("Connect to Dataverse before looking up or using live users.");
     private static QueryExpression UserQuery()
     {
         var query = new QueryExpression("systemuser") { ColumnSet = new("systemuserid", "fullname", "domainname", "internalemailaddress", "isdisabled") };
@@ -151,12 +152,12 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
 
     internal static void ValidateConnection(UserConnectionRequest request)
     {
-        if (request.CredentialType is not ("browser" or "devicecode" or "azcli")) throw new ToolException("Choose browser sign-in, device code, or Azure CLI sign-in.");
+        if (request.CredentialType is not ("browser" or "devicecode" or "azcli")) throw new AnalysisInputException("Choose browser sign-in, device code, or Azure CLI sign-in.");
         // Do not turn this authenticated loopback API into a proxy to arbitrary/private URLs.
         if (!Uri.TryCreate(request.EnvironmentUrl, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort
             || uri.UserInfo.Length > 0 || uri.Query.Length > 0 || uri.Fragment.Length > 0 || uri.AbsolutePath != "/"
             || !new[] { ".dynamics.com", ".microsoftdynamics.us", ".dynamics.cn", ".crm.appsplatform.us" }.Any(suffix => uri.Host.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)))
-            throw new ToolException("Enter an HTTPS Dataverse cloud environment URL without a path, port, or credentials.");
+            throw new AnalysisInputException("Enter an HTTPS Dataverse cloud environment URL without a path, port, or credentials.");
     }
     private ConnectedService CreateConnection(UserConnectionRequest request)
     {
@@ -170,7 +171,7 @@ internal sealed class ExplorerUsers(IReadOnlyList<RoleDefinition>? roles, IConfi
         try
         {
             var client = provider.GetRequiredService<ServiceClient>();
-            if (!client.IsReady) throw new ToolException("Dataverse connection failed.");
+            if (!client.IsReady) throw new AnalysisInputException("Dataverse connection failed.");
             return new ConnectedService(client, provider, settings as IDisposable);
         }
         catch { provider.Dispose(); (settings as IDisposable)?.Dispose(); throw; }

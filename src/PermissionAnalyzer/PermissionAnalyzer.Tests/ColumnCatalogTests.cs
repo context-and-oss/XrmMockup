@@ -5,12 +5,12 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Metadata;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
 using XrmMockup.PermissionAnalyzer.Workspace.Serialization;
 
@@ -36,7 +36,7 @@ public class ColumnCatalogTests
     }
 
     private static AnalysisSnapshot Snapshot(IReadOnlyList<TableColumnCatalog>? columns = null) => AnalysisSnapshot.Create(
-        new ManifestBuilder("/missing/source"), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [],
+        new ManifestBuilder("/missing/source").Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [],
         "test", "missing/source", columns);
 
     [Fact]
@@ -115,7 +115,7 @@ public class ColumnCatalogTests
             var unsupported = JsonNode.Parse(await File.ReadAllTextAsync(a))!;
             unsupported["schemaVersion"] = 999;
             await File.WriteAllTextAsync(b, unsupported.ToJsonString());
-            Assert.Contains("Unsupported permission snapshot schema", Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(b)).Message);
+            Assert.Contains("Unsupported permission snapshot schema", Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(b)).Message);
         }
         finally { directory.Delete(true); }
     }
@@ -139,7 +139,7 @@ public class ColumnCatalogTests
             else if (kind == "duplicate-column") node["columnCatalog"]![0]!["columns"]!.AsArray().Add(node["columnCatalog"]![0]!["columns"]![0]!.DeepClone());
             else node["columnCatalog"]![0]!["columns"]![0]!["logicalName"] = "";
             await File.WriteAllTextAsync(path, node.ToJsonString());
-            Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path));
+            Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path));
         }
         finally { File.Delete(path); }
     }
@@ -151,7 +151,7 @@ public class ColumnCatalogTests
         try
         {
             var source = new ManifestBuilder("/missing/source", lookups: [new LookupColumn("account", "oldlookup", ["contact"])]);
-            var artifact = AnalysisSnapshot.Create(source, new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [], "test", "missing",
+            var artifact = AnalysisSnapshot.Create(source.Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [], "test", "missing",
                 [new("account", "Old account", [new("oldlookup", null)]), new("contact", null, [new("fullname", null)])]);
             var path = Path.Combine(directory.FullName, "snapshot.json"); await artifact.SaveAsync(path, CancellationToken.None);
             var loaded = AnalysisSnapshot.Read(path);

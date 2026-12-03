@@ -1,4 +1,7 @@
 using System.Reflection;
+using XrmMockup.PermissionAnalyzer.Workspace;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
 using XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 using System.Text;
@@ -10,7 +13,6 @@ using XrmMockup.PermissionAnalyzer.Tool.Metadata;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
 using XrmMockup.PermissionAnalyzer.Tool.Workspace;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Commands;
 
@@ -52,13 +54,13 @@ internal static class AnalysisRunner
                 : CoverageSetup.Create(roles, request.Roles, request.CallerRoles, configuration.Permissions, request.FailOnMissing, liveRoles.User, liveRoles.Caller);
 
             var root = snapshot is null ? Path.GetDirectoryName(settings!.Target)! : Path.GetDirectoryName(Path.GetFullPath(request.Snapshot!))!;
-            ManifestBuilder builder;
+            AnalysisBuilder builder;
             IReadOnlyList<UnresolvedOperation> incomplete;
             AnalysisProvenance? inputs;
             IReadOnlyList<TableColumnCatalog> columns;
             if (snapshot is not null)
             {
-                builder = ManifestBuilder.Restore(root, snapshot.Graph);
+                builder = AnalysisBuilder.Restore(root, snapshot.Graph);
                 incomplete = snapshot.Diagnostics;
                 inputs = snapshot.Inputs;
                 columns = request.Web && request.Metadata is { } columnDirectory
@@ -70,22 +72,17 @@ internal static class AnalysisRunner
             }
             else
             {
-                var metadataFile = settings!.MetadataDirectory is { } fileDirectory ? LoadMetadataFile(fileDirectory, logger) : null;
-                columns = metadataFile?.ColumnCatalog ?? [];
-                builder = new ManifestBuilder(root, RuleSetup.Create(configuration.Permissions), metadataFile?.Lookups);
-                if (settings.MetadataDirectory is { } metadataDirectory) AddMetadata(builder, metadataDirectory, metadataFile?.PluginSteps ?? [], logger);
-                builder.AddEntryMethods(configuration.Permissions.EntryPoints);
-                var projects = new List<LoadedProject>();
-                incomplete = await XrmMockup.PermissionAnalyzer.Workspace.SourceLoader.AddAsync(builder, settings, loggerFactory,
-                    cancellationToken, collectIncompleteSource: true, projects: projects);
+                var capture = await SourceCapture.LoadAsync(settings!, configuration.Permissions, loggerFactory, cancellationToken);
+                builder = capture.Builder.ToAnalysis();
+                columns = capture.Columns;
+                incomplete = capture.Diagnostics;
+                var projects = capture.Projects;
                 inputs = request.Web || request.Format == ReportFormat.Json
-                    ? AnalysisProvenance.Create(settings, configuration.Permissions, projects, noRoles) : null;
+                    ? AnalysisProvenanceCapture.Create(settings!, configuration.Permissions, projects, noRoles) : null;
                 if (request.SaveSnapshot is { } savePath)
                 {
                     // Capture before adding query-specific entry methods/operations or evaluating any scope.
-                    var artifact = AnalysisSnapshot.Create(builder,
-                        AnalysisProvenance.Create(settings, configuration.Permissions, projects, noRoles: true),
-                        incomplete, roles, version, SarifManifestWriter.RepositoryPath(root), columns);
+                    var artifact = capture.Snapshot(settings!, configuration.Permissions, roles, version, SarifManifestWriter.RepositoryPath(root));
                     await artifact.SaveAsync(savePath, cancellationToken);
                     logger.LogInformation("Wrote complete analysis snapshot to {Path}", Path.GetFullPath(savePath));
                 }
@@ -111,7 +108,7 @@ internal static class AnalysisRunner
                 .WithDiagnostics(incomplete);
             if (request.Scope is not null && manifest.EntryPoints.Count == 0)
             {
-                throw new ToolException($"No entry point matches {request.Scope}");
+                throw new AnalysisInputException($"No entry point matches {request.Scope}");
             }
 
             CoverageReport? coverage = null;
@@ -134,7 +131,7 @@ internal static class AnalysisRunner
                 {
                     if (request.FailOnMissing)
                     {
-                        throw new ToolException(
+                        throw new AnalysisInputException(
                             $"No roles to check against: no {CliOptions.Role.Primary} or {CliOptions.CallerRole.Primary}, and nothing analyzed matches " +
                             $"{PermissionsConfiguration.SectionPath}:Principals or {PermissionsConfiguration.SectionPath}:Users");
                     }
@@ -162,7 +159,7 @@ internal static class AnalysisRunner
 
             return coverage is not null && request.FailOnMissing ? ExitCode(coverage, request.Strict, logger) : ExitCodes.Success;
         }
-        catch (ToolException ex)
+        catch (AnalysisInputException ex)
         {
             logger.LogError("{Message}", ex.Message);
             return ExitCodes.Error;
@@ -214,36 +211,6 @@ internal static class AnalysisRunner
     internal static IReadOnlyList<TableColumnCatalog> LoadExplorerColumns(AnalysisSnapshot snapshot, string metadataDirectory) =>
         ColumnCatalog.Merge(snapshot.ColumnCatalog, MetadataFileLoader.Load(metadataDirectory).ColumnCatalog);
 
-    private static MetadataFileContents LoadMetadataFile(string metadataDirectory, ILogger logger)
-    {
-        var contents = MetadataFileLoader.Load(metadataDirectory);
-        logger.LogInformation("Loaded {Count} lookup columns from {Directory}", contents.Lookups.Count, metadataDirectory);
-        logger.LogInformation("Loaded {Count} plugin steps from {Directory}", contents.PluginSteps.Count, metadataDirectory);
-        return contents;
-    }
-
-    /// <summary>
-    /// The plugin steps, and the workflows and the privilege catalog of the metadata folder.
-    /// </summary>
-    private static void AddMetadata(ManifestBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
-    {
-        builder.AddPluginSteps(steps);
-
-        var workflows = WorkflowLoader.Load(metadataDirectory);
-        logger.LogInformation("Loaded {Count} workflows that run on a table from {Directory}", workflows.Count, metadataDirectory);
-        builder.AddWorkflows(workflows);
-
-        if (PrivilegeCatalogLoader.Load(metadataDirectory) is var (privileges, customApis))
-        {
-            logger.LogInformation("Loaded {Count} privileges and {CustomApis} custom APIs from {File}", privileges.Count, customApis.Count, PrivilegeCatalogLoader.FileName);
-            builder.AddPrivilegeCatalog(privileges, customApis);
-        }
-        else
-        {
-            logger.LogWarning("No {File} in {Directory}, so execute privileges set by name can't be looked up. Regenerate the metadata to add it", PrivilegeCatalogLoader.FileName, metadataDirectory);
-        }
-    }
-
     private static IReadOnlyList<RoleDefinition>? LoadRoles(string? metadataDirectory, ILogger logger)
     {
         if (metadataDirectory is null)
@@ -252,7 +219,7 @@ internal static class AnalysisRunner
             return null;
         }
 
-        if (!Directory.Exists(metadataDirectory)) throw new ToolException($"Metadata folder not found: {metadataDirectory}");
+        if (!Directory.Exists(metadataDirectory)) throw new AnalysisInputException($"Metadata folder not found: {metadataDirectory}");
         var roles = RoleLoader.Load(metadataDirectory);
         if (roles.Count == 0)
         {

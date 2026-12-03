@@ -1,6 +1,7 @@
 using System.Runtime.Serialization;
 using XrmMockup.PermissionAnalyzer.Workspace.Serialization;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
 
@@ -24,7 +25,7 @@ internal static class PrivilegeCatalogLoader
         using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             catalog = new DataContractSerializer(typeof(PrivilegeCatalog)).ReadObject(stream) as PrivilegeCatalog
-                ?? throw new ToolException($"Not a privilege catalog: {path}");
+                ?? throw new AnalysisInputException($"Not a privilege catalog: {path}");
         }
         return (Convert(catalog.Privileges ?? []), Convert(catalog.CustomApis ?? []));
     }

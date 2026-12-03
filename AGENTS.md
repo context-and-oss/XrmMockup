@@ -20,11 +20,10 @@ plugins, workflows, custom APIs, and security can be tested without a live envir
     before changing configuration or writing examples.
 - `src/PermissionAnalyzer/`: static Dataverse privilege analysis shared by the SDK and
   standalone `xrmmockup-permissions` tool.
-  - `PermissionAnalyzer.Abstractions/`: SDK-free models, scopes, results, and role coverage
-    (`netstandard2.0`).
-  - `PermissionAnalyzer.Core/`: Roslyn operation extraction, call graphs, cascades, and
-    manifest building (`netstandard2.0`).
-  - `PermissionAnalyzer.Workspace/`: opt-in .NET 10 source loading, configuration, and
+  - `PermissionAnalyzer.Engine/`: framework-independent evaluator and SDK-free models, scopes, snapshot replay, and role coverage
+    (`netstandard2.0` snapshot API; `net10.0` also exposes source loading).
+  - `PermissionAnalyzer.Core/`: Roslyn operation extraction into the shared graph/evaluation engine (`netstandard2.0`).
+  - `PermissionAnalyzer.Workspace/`: .NET 10 source loading, configuration, and
     metadata readers using private wire contracts.
   - `PermissionAnalyzer.Tool/`: CLI frontend, packaged as `XrmMockup.PermissionAnalyzer`.
   - `PermissionAnalyzer.Tests/`: snippets compiled in memory against the real SDK and
@@ -41,6 +40,9 @@ plugins, workflows, custom APIs, and security can be tested without a live envir
     with command name `xrmmockup-metadata`.
   - `MetadataGenerator.Tool.Tests/`: xUnit tests, including readers tested against XrmMockup.
 - `tests/XrmMockup365Test/`: engine tests.
+- `tests/PermissionSnapshot/`: one test-only .NET 10 executable/build node generates an
+  offline snapshot from checked-in sources/metadata for the net48 and net10.0 permission
+  SDK tests. It uses Workspace/shared Engine capture, not the CLI or its web/npm graph.
 - `tests/TestPluginAssembly365/`: test plugins, activities, and early-bound context types.
 - `tests/TestPluginAssembly462/`: .NET Framework 4.6.2-only plugins for compatibility regression tests.
 - `tests/TestEnvProvisioner/`: live test-environment provisioning; not needed for ordinary local tests.
@@ -114,11 +116,16 @@ from the SDK, or mutate mockup state when checking permissions. Preserve current
 user/team role resolution, separate impersonated identities, and strict failures for
 missing privileges or incomplete analysis.
 
-The .NET 10 SDK test project enables `XrmMockupEnablePermissionAnalysis` to copy the
-shared library payload; it is loaded on demand in an isolated load context. The
-lightweight contracts/check APIs remain available on .NET Framework, but source
-loading requires .NET 10. Do not bundle either dotnet tool into Core or introduce
-independently released permission-library packages.
+The .NET 10 SDK uses normal project references and ships its source-analysis libraries
+as `lib/net10.0` assets with ordinary NuGet dependencies. Load Workspace on demand in
+the default context.
+Source-tree tests reference Engine directly on all targets and Workspace on .NET 10;
+the owning package embeds those private internal project references. Snapshot loading/replay
+and checks are available on all engine targets without Roslyn or the CLI at runtime. In-process source loading
+requires a .NET 10+ host and the .NET 10 SDK. Keep the snapshot schema/evaluator shared
+with the CLI, regenerate the offline test snapshot through its single build node, and
+resolve current mockup roles rather than saved coverage. Do not bundle either dotnet
+tool into Core or introduce independently released permission-library packages.
 
 Analyzer output must remain deterministic: use ordinal comparers, sort collections,
 and write `\n` line endings. See `docs/design/permission-analyzer.md` for the engine

@@ -6,6 +6,9 @@
     <AssemblyName>XrmMockup.PermissionAnalyzer.Tests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../tests/PermissionSnapshot/PermissionSnapshot.csproj"
+                      ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all"
+                      SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks" />
     <ProjectReference Include="..\PermissionAnalyzer.Core\PermissionAnalyzer.Core.csproj" />
     <ProjectReference Include="..\PermissionAnalyzer.Tool\PermissionAnalyzer.Tool.csproj" />
   </ItemGroup>

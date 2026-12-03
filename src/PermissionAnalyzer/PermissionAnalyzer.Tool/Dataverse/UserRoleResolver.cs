@@ -2,6 +2,7 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 
@@ -29,7 +30,7 @@ internal sealed class UserRoleResolver(IOrganizationService service)
                 var rootId = role.GetAttributeValue<EntityReference>("parentrootroleid")?.Id ?? role.Id;
                 var matches = metadataRoles.Where(r => r.RoleId == rootId).ToList();
                 if (matches.Count != 1)
-                    throw new ToolException($"Security role '{role.GetAttributeValue<string>("name")}' (root id {rootId:D}) " +
+                    throw new AnalysisInputException($"Security role '{role.GetAttributeValue<string>("name")}' (root id {rootId:D}) " +
                         "is missing or duplicated in the metadata. Regenerate the metadata including all of this user's security roles.");
 
                 var source = new LiveRoleAssignment(matches[0].Name, rootId,
@@ -40,7 +41,7 @@ internal sealed class UserRoleResolver(IOrganizationService service)
         }
 
         if (assignments.Count == 0)
-            throw new ToolException($"Dataverse user '{username}' ({userId:D}) has no direct or team security roles.");
+            throw new AnalysisInputException($"Dataverse user '{username}' ({userId:D}) has no direct or team security roles.");
 
         var sources = assignments.Select(a => a.Source).Distinct()
             .OrderBy(a => a.RoleName, StringComparer.Ordinal)
@@ -61,10 +62,10 @@ internal sealed class UserRoleResolver(IOrganizationService service)
             var query = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("systemuserid"), TopCount = 2 };
             query.Criteria.AddCondition(attribute, ConditionOperator.Equal, username);
             var users = service.RetrieveMultiple(query).Entities;
-            if (users.Count > 1) throw new ToolException($"Dataverse user '{username}' is ambiguous ({attribute}). Use a unique UPN.");
+            if (users.Count > 1) throw new AnalysisInputException($"Dataverse user '{username}' is ambiguous ({attribute}). Use a unique UPN.");
             if (users.Count == 1) return users[0];
         }
-        throw new ToolException($"Dataverse user '{username}' was not found by domainname or internalemailaddress.");
+        throw new AnalysisInputException($"Dataverse user '{username}' was not found by domainname or internalemailaddress.");
     }
 
     internal static QueryExpression RoleQuery(Guid userId, bool fromTeam)
