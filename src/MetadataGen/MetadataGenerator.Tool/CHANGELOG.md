@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
-* No unreleased changes.
+* Fix: Use ordinal comparison for entity metadata catalogs (#394)
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.2.1 - 20 November 2026
