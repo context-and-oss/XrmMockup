@@ -38,6 +38,10 @@ source loading. Replay evaluates operations/cascades and coverage afresh, retain
 The SDK shares that same strict versioned reader/evaluator through `PermissionAnalysis.LoadSnapshot`;
 its snapshot format is separate from JSON reports. SDK checks resolve current mockup roles and
 registrations, never reuse saved role coverage. See the CLI's snapshot documentation.
+Workspace also owns the complete source capture and provenance orchestration shared by the CLI and the test-only `tests/PermissionSnapshot`
+executable; the latter's build graph must remain free of Tool, ToolsCommon, ASP.NET,
+System.CommandLine, and npm dependencies. Both engine test frameworks consume the artifact
+from that single .NET 10 build node.
 Checks never mutate mockup state or run automatically during CRUD.
 
 ## Analysis contract

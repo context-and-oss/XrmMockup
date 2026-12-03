@@ -4,6 +4,7 @@ using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
+using XrmMockup.PermissionAnalyzer.Workspace;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
 

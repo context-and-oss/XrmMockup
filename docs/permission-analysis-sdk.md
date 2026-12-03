@@ -71,7 +71,13 @@ analysis incompleteness remain strict failures during permission checks.
 
 The repository's `tests/PermissionSnapshot` build node generates one snapshot from the
 checked-in plugin sources and metadata, then both `net48` and `net10.0` engine tests use
-it. This is offline test preparation, not live metadata regeneration.
+it. The existing project is a test-only .NET 10 executable using the same Workspace
+capture/provenance pipeline and strict Engine snapshot writer as the CLI; focused engine
+builds do not build the CLI, ASP.NET explorer, or npm frontend. A content fingerprint of
+the helper/runtime assemblies, plugin assemblies and sources, metadata, and configuration
+(including effective environment overrides) triggers regeneration when inputs change or
+the artifact is missing, while unchanged builds reuse it. This is offline test preparation,
+not live metadata regeneration or a separately packaged product.
 
 ### Analyze source directly in .NET 10+
 

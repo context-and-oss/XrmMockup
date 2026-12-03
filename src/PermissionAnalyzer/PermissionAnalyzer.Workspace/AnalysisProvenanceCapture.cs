@@ -4,7 +4,7 @@ using System.Text.Json;
 using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 
-namespace XrmMockup.PermissionAnalyzer.Tool.Output;
+namespace XrmMockup.PermissionAnalyzer.Workspace;
 
 internal static class AnalysisProvenanceCapture
 {
@@ -14,8 +14,7 @@ internal static class AnalysisProvenanceCapture
         var root = Path.GetDirectoryName(settings.Target)!;
         string Relative(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
         // Role assignments belong to coverage, not the role-free requirement artifact.
-        var effective = noRoles ? permissions with { Principals = [], Users = [], Suppress = [] } : permissions;
-        var configurationHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson(effective)))).ToLowerInvariant();
+        var configurationHash = ConfigurationHash(permissions, noRoles);
         var files = settings.MetadataDirectory is { } directory
             ? Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
                 .Where(f => !noRoles || !Path.GetRelativePath(directory, f).Replace('\\', '/').StartsWith("SecurityRoles/", StringComparison.Ordinal))
@@ -23,6 +22,26 @@ internal static class AnalysisProvenanceCapture
                 .Select(f => new InputFingerprint(Relative(f), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(f))).ToLowerInvariant())).ToList()
             : [];
         return new AnalysisProvenance(Relative(settings.Target), projects, settings.ExcludeProjects.Distinct(StringComparer.Ordinal).OrderBy(e => e, StringComparer.Ordinal).ToList(), configurationHash, files);
+    }
+
+    internal static string ConfigurationHash(PermissionsConfiguration permissions, bool noRoles)
+    {
+        var effective = noRoles ? permissions with { Principals = [], Users = [], Suppress = [] } : permissions;
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(CanonicalJson(effective)))).ToLowerInvariant();
+    }
+
+    internal static string RepositoryPath(string root)
+    {
+        var full = Path.GetFullPath(root);
+        for (var directory = new DirectoryInfo(full); directory is not null; directory = directory.Parent)
+        {
+            var git = Path.Combine(directory.FullName, ".git");
+            if (!Directory.Exists(git) && !File.Exists(git)) continue;
+
+            var relative = Path.GetRelativePath(directory.FullName, full).Replace('\\', '/');
+            return relative == "." ? "" : relative + "/";
+        }
+        return "";
     }
 
     private static string CanonicalJson(PermissionsConfiguration configuration)

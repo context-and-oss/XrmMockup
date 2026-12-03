@@ -1,4 +1,5 @@
 using System.Reflection;
+using XrmMockup.PermissionAnalyzer.Workspace;
 using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
@@ -71,23 +72,17 @@ internal static class AnalysisRunner
             }
             else
             {
-                var metadataFile = settings!.MetadataDirectory is { } fileDirectory ? LoadMetadataFile(fileDirectory, logger) : null;
-                columns = metadataFile?.ColumnCatalog ?? [];
-                var sourceBuilder = new ManifestBuilder(root, RuleSetup.Create(configuration.Permissions), metadataFile?.Lookups);
-                builder = sourceBuilder;
-                if (settings.MetadataDirectory is { } metadataDirectory) AddMetadata(builder, metadataDirectory, metadataFile?.PluginSteps ?? [], logger);
-                builder.AddEntryMethods(configuration.Permissions.EntryPoints);
-                var projects = new List<LoadedProject>();
-                incomplete = await XrmMockup.PermissionAnalyzer.Workspace.SourceLoader.AddAsync(sourceBuilder, settings, loggerFactory,
-                    cancellationToken, collectIncompleteSource: true, projects: projects);
+                var capture = await SourceCapture.LoadAsync(settings!, configuration.Permissions, loggerFactory, cancellationToken);
+                builder = capture.Builder;
+                columns = capture.Columns;
+                incomplete = capture.Diagnostics;
+                var projects = capture.Projects;
                 inputs = request.Web || request.Format == ReportFormat.Json
-                    ? AnalysisProvenanceCapture.Create(settings, configuration.Permissions, projects, noRoles) : null;
+                    ? AnalysisProvenanceCapture.Create(settings!, configuration.Permissions, projects, noRoles) : null;
                 if (request.SaveSnapshot is { } savePath)
                 {
                     // Capture before adding query-specific entry methods/operations or evaluating any scope.
-                    var artifact = AnalysisSnapshot.Create(builder,
-                        AnalysisProvenanceCapture.Create(settings, configuration.Permissions, projects, noRoles: true),
-                        incomplete, roles, version, SarifManifestWriter.RepositoryPath(root), columns);
+                    var artifact = capture.Snapshot(settings!, configuration.Permissions, roles, version, SarifManifestWriter.RepositoryPath(root));
                     await artifact.SaveAsync(savePath, cancellationToken);
                     logger.LogInformation("Wrote complete analysis snapshot to {Path}", Path.GetFullPath(savePath));
                 }
@@ -215,36 +210,6 @@ internal static class AnalysisRunner
     /// </summary>
     internal static IReadOnlyList<TableColumnCatalog> LoadExplorerColumns(AnalysisSnapshot snapshot, string metadataDirectory) =>
         ColumnCatalog.Merge(snapshot.ColumnCatalog, MetadataFileLoader.Load(metadataDirectory).ColumnCatalog);
-
-    private static MetadataFileContents LoadMetadataFile(string metadataDirectory, ILogger logger)
-    {
-        var contents = MetadataFileLoader.Load(metadataDirectory);
-        logger.LogInformation("Loaded {Count} lookup columns from {Directory}", contents.Lookups.Count, metadataDirectory);
-        logger.LogInformation("Loaded {Count} plugin steps from {Directory}", contents.PluginSteps.Count, metadataDirectory);
-        return contents;
-    }
-
-    /// <summary>
-    /// The plugin steps, and the workflows and the privilege catalog of the metadata folder.
-    /// </summary>
-    private static void AddMetadata(AnalysisBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
-    {
-        builder.AddPluginSteps(steps);
-
-        var workflows = WorkflowLoader.Load(metadataDirectory);
-        logger.LogInformation("Loaded {Count} workflows that run on a table from {Directory}", workflows.Count, metadataDirectory);
-        builder.AddWorkflows(workflows);
-
-        if (PrivilegeCatalogLoader.Load(metadataDirectory) is var (privileges, customApis))
-        {
-            logger.LogInformation("Loaded {Count} privileges and {CustomApis} custom APIs from {File}", privileges.Count, customApis.Count, PrivilegeCatalogLoader.FileName);
-            builder.AddPrivilegeCatalog(privileges, customApis);
-        }
-        else
-        {
-            logger.LogWarning("No {File} in {Directory}, so execute privileges set by name can't be looked up. Regenerate the metadata to add it", PrivilegeCatalogLoader.FileName, metadataDirectory);
-        }
-    }
 
     private static IReadOnlyList<RoleDefinition>? LoadRoles(string? metadataDirectory, ILogger logger)
     {

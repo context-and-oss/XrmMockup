@@ -5,7 +5,11 @@
     <IsPackable>false</IsPackable>
     <Description>MSBuild and Roslyn source loading for XrmMockup static permission checks.</Description>
   </PropertyGroup>
-  <ItemGroup><InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tool" /><InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tests" /></ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tool" />
+    <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tests" />
+    <InternalsVisibleTo Include="PermissionSnapshot" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PermissionAnalyzer.Core\PermissionAnalyzer.Core.csproj" />
     <!-- Use the .NET 10 contracts rather than Core's transitive netstandard snapshot-only API. -->

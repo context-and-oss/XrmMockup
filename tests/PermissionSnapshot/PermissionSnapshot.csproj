@@ -2,32 +2,39 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
     <_PluginProject>$(MSBuildThisFileDirectory)../TestPluginAssembly365/TestPluginAssembly365.csproj</_PluginProject>
-    <_ToolOutput>$(MSBuildThisFileDirectory)../../src/PermissionAnalyzer/PermissionAnalyzer.Tool/bin/$(Configuration)/net10.0/</_ToolOutput>
     <_PluginOutput>$(MSBuildThisFileDirectory)../TestPluginAssembly365/bin/$(Configuration)/net10.0/</_PluginOutput>
     <_TestMetadata>$(MSBuildThisFileDirectory)../XrmMockup365Test/Metadata/</_TestMetadata>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Test-only generation; neither the engine SDK nor a Framework test process runs the CLI. -->
+    <!-- One .NET 10 helper; neither engine tests nor this build graph depend on the CLI/web UI. -->
     <ProjectReference Include="$(_PluginProject)" ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all" />
-    <ProjectReference Include="../../src/PermissionAnalyzer/PermissionAnalyzer.Tool/PermissionAnalyzer.Tool.csproj" ReferenceOutputAssembly="false" Private="false" ExcludeAssets="all" />
+    <ProjectReference Include="../../src/PermissionAnalyzer/PermissionAnalyzer.Workspace/PermissionAnalyzer.Workspace.csproj" />
   </ItemGroup>
-  <Target Name="FingerprintSnapshotInputs" DependsOnTargets="ResolveProjectReferences">
+  <Target Name="FingerprintSnapshotInputs">
     <ItemGroup>
-      <_SnapshotInput Include="$(_ToolOutput)**/*.dll;$(_PluginOutput)**/*.dll;$(_TestMetadata)**/*.xml;$(MSBuildProjectFullPath);$(_PluginProject)" />
+      <FileWrites Include="$(TargetDir)permissions.snapshot.json;$(IntermediateOutputPath)permission-snapshot.inputs" />
+      <_SnapshotInput Include="$(TargetDir)**/*.dll;$(TargetDir)*.deps.json;$(TargetDir)*.runtimeconfig.json;$(_PluginOutput)**/*.dll;$(_TestMetadata)**/*;$(MSBuildProjectFullPath);$(_PluginProject)" />
       <_SnapshotInput Include="../TestPluginAssembly365/**/*.cs" Exclude="../TestPluginAssembly365/bin/**;../TestPluginAssembly365/obj/**" />
-      <_SnapshotInput Include="../TestPluginAssembly365/appsettings.json" Condition="Exists('../TestPluginAssembly365/appsettings.json')" />
+      <_SnapshotInput Include="$(MSBuildThisFileDirectory)*.cs;$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+      <_SnapshotInput Include="$(MSBuildThisFileDirectory)../../appsettings*.json;../TestPluginAssembly365/appsettings*.json" />
     </ItemGroup>
     <GetFileHash Files="@(_SnapshotInput)" Algorithm="SHA256">
       <Output TaskParameter="Items" ItemName="_SnapshotHash" />
     </GetFileHash>
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; --fingerprint-config" ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_SnapshotConfigurationHash" />
+    </Exec>
     <WriteLinesToFile File="$(IntermediateOutputPath)permission-snapshot.inputs"
-                      Lines="@(_SnapshotHash->'%(FullPath)|%(FileHash)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+                      Lines="@(_SnapshotHash->'%(FullPath)|%(FileHash)');@(_SnapshotConfigurationHash)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
-  <Target Name="GeneratePermissionSnapshot" BeforeTargets="CopyFilesToOutputDirectory"
+  <Target Name="GeneratePermissionSnapshot" AfterTargets="CopyFilesToOutputDirectory"
           DependsOnTargets="FingerprintSnapshotInputs" Inputs="$(IntermediateOutputPath)permission-snapshot.inputs" Outputs="$(TargetDir)permissions.snapshot.json">
     <MakeDir Directories="$(TargetDir)" />
-    <Exec Command="dotnet &quot;$(_ToolOutput)XrmMockup.PermissionAnalyzer.Tool.dll&quot; --solution &quot;$(_PluginProject)&quot; --metadata &quot;$(_TestMetadata)&quot; --no-roles --save-snapshot &quot;$(TargetDir)permissions.snapshot.json&quot;" />
-    <ItemGroup><FileWrites Include="$(TargetDir)permissions.snapshot.json;$(IntermediateOutputPath)permission-snapshot.inputs" /></ItemGroup>
+    <Exec Command="dotnet &quot;$(TargetPath)&quot; &quot;$(_PluginProject)&quot; &quot;$(_TestMetadata)&quot; &quot;$(TargetDir)permissions.snapshot.json&quot;" />
   </Target>
 </Project>

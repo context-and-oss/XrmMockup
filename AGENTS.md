@@ -40,8 +40,9 @@ plugins, workflows, custom APIs, and security can be tested without a live envir
     with command name `xrmmockup-metadata`.
   - `MetadataGenerator.Tool.Tests/`: xUnit tests, including readers tested against XrmMockup.
 - `tests/XrmMockup365Test/`: engine tests.
-- `tests/PermissionSnapshot/`: one .NET 10 build node generates an offline snapshot
-  from checked-in sources/metadata for the net48 and net10.0 permission SDK tests.
+- `tests/PermissionSnapshot/`: one test-only .NET 10 executable/build node generates an
+  offline snapshot from checked-in sources/metadata for the net48 and net10.0 permission
+  SDK tests. It uses Workspace/shared Engine capture, not the CLI or its web/npm graph.
 - `tests/TestPluginAssembly365/`: test plugins, activities, and early-bound context types.
 - `tests/TestPluginAssembly462/`: .NET Framework 4.6.2-only plugins for compatibility regression tests.
 - `tests/TestEnvProvisioner/`: live test-environment provisioning; not needed for ordinary local tests.
