@@ -1,6 +1,6 @@
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
-* No unreleased changes.
+* Add: Cross-framework permission snapshot replay (#395)
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.21.3 - 3 December 2026
