@@ -54,11 +54,12 @@ internal sealed class EntityMetadataReader(
             allMetadata = allMetadata.Concat(activityPartyMetadata);
         }
 
+        // Logical names are identifiers: keep ordering and lookups independent of thread culture.
         // Deduplicate by logical name
         var result = new SortedDictionary<string, EntityMetadata>(
             allMetadata
                 .GroupBy(m => m.LogicalName)
-                .ToDictionary(g => g.Key, g => g.First()));
+                .ToDictionary(g => g.Key, g => g.First()), StringComparer.Ordinal);
         if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation("Retrieved entity metadata for: {Entities}", string.Join(", ", result.Keys));

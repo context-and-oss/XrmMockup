@@ -1,5 +1,8 @@
+using System.Globalization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
+using NSubstitute;
 using Xunit;
 using XrmMockup.MetadataGenerator.Core.Readers;
 using XrmMockup.MetadataGenerator.Tool.Context;
@@ -48,6 +51,56 @@ public class EntityMetadataReaderTests : ReaderTestBase
         Assert.True(result.ContainsKey(Account.EntityLogicalName));
         Assert.True(result.ContainsKey(Contact.EntityLogicalName));
         Assert.True(result.ContainsKey(BusinessUnit.EntityLogicalName));
+    }
+
+    [Theory]
+    [InlineData("en-US", "da-DK")]
+    [InlineData("da-DK", "en-US")]
+    [InlineData("en-US", "nb-NO")]
+    [InlineData("nb-NO", "en-US")]
+    public async Task GetEntityMetadataAsync_CultureChanges_PreservesLogicalNameLookups(string loadCulture, string queryCulture)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(loadCulture);
+            string[] names = ["mock_aa_record", "mock_i_record", "mock_z_record"];
+            var entities = new EntityMetadataCollection();
+            foreach (var name in names)
+            {
+                var entity = new EntityMetadata { LogicalName = name };
+                // The SDK exposes these arrays as read-only properties. The reader needs them
+                // when checking related entities and activity-party dependencies.
+                typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.Attributes))!
+                    .SetValue(entity, Array.Empty<AttributeMetadata>());
+                typeof(EntityMetadata).GetProperty(nameof(EntityMetadata.ManyToManyRelationships))!
+                    .SetValue(entity, Array.Empty<ManyToManyRelationshipMetadata>());
+                entities.Add(entity);
+            }
+            var response = new RetrieveMetadataChangesResponse();
+            response.Results["EntityMetadata"] = entities;
+            var service = Substitute.For<IOrganizationService>();
+            service.Execute(Arg.Any<RetrieveMetadataChangesRequest>()).Returns(response);
+            var reader = new EntityMetadataReader(new MockOrganizationServiceProvider(service), CreateLogger<EntityMetadataReader>());
+
+            var result = await reader.GetEntityMetadataAsync([], names);
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(queryCulture);
+            Assert.Equal(names.Length, result.Count);
+            Assert.All(entities, entity =>
+            {
+                Assert.Contains(entity.LogicalName, result.Select(p => p.Key));
+                Assert.True(result.TryGetValue(entity.LogicalName, out var found), entity.LogicalName);
+                Assert.Same(entity, found);
+            });
+            Assert.Equal(names, result.Keys);
+            Assert.False(result.ContainsKey("MOCK_AA_RECORD"));
+            Assert.Same(StringComparer.Ordinal, result.Comparer);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Fact]
