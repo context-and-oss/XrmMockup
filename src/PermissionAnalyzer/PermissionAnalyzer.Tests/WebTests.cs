@@ -8,11 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
@@ -220,13 +220,13 @@ public class WebTests
     public void InvalidQueriesAndUnknownRolesFailClearly()
     {
         var model = Model();
-        Assert.Contains("Unknown security role", Assert.Throws<ToolException>(() => model.Query(new SecurityQuery(Roles: ["NotARealRole"]))).Message);
-        Assert.Throws<ToolException>(() => model.Query(new SecurityQuery("plugin", "NotAPlugin")));
-        Assert.Throws<ToolException>(() => model.Query(new SecurityQuery("operation")));
-        Assert.Throws<ToolException>(() => model.Query(new SecurityQuery("unknown")));
-        Assert.Throws<ToolException>(() => model.Query(new SecurityQuery(Roles: ["Reader"], NoRoles: true)));
-        Assert.Throws<ToolException>(() => Model(requirementsOnly: true).Query(new SecurityQuery(Roles: ["Reader"])));
-        Assert.Throws<ToolException>(() => model.Query(new SecurityQuery(Tables: [null!])));
+        Assert.Contains("Unknown security role", Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery(Roles: ["NotARealRole"]))).Message);
+        Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery("plugin", "NotAPlugin")));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery("operation")));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery("unknown")));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery(Roles: ["Reader"], NoRoles: true)));
+        Assert.Throws<AnalysisInputException>(() => Model(requirementsOnly: true).Query(new SecurityQuery(Roles: ["Reader"])));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new SecurityQuery(Tables: [null!])));
         Assert.False(model.Query(new SecurityQuery(NoRoles: true)).TryGetProperty("result", out _));
     }
 

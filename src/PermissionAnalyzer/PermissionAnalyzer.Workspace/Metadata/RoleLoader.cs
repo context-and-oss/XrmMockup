@@ -4,6 +4,7 @@ using Microsoft.Crm.Sdk.Messages;
 using XrmMockup.PermissionAnalyzer.Core.Model;
 using CrmDepth = Microsoft.Crm.Sdk.Messages.PrivilegeDepth;
 using PrivilegeDepth = XrmMockup.PermissionAnalyzer.Core.Model.PrivilegeDepth;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
 
@@ -31,7 +32,7 @@ internal static class RoleLoader
             {
                 using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
                 var role = serializer.ReadObject(stream) as SecurityRole
-                    ?? throw new ToolException($"Not a security role: {file}");
+                    ?? throw new AnalysisInputException($"Not a security role: {file}");
                 return Convert(role);
             })
             .OrderBy(r => r.Name, StringComparer.Ordinal)

@@ -5,7 +5,7 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 using XrmMockup.PermissionAnalyzer.Tool.Metadata;
@@ -106,17 +106,17 @@ public class UserRoleTests
     {
         var service = new FakeService(q => Assert.Single(q.Criteria.Conditions).AttributeName == attribute
             ? Page(new Entity("systemuser", UserId), new Entity("systemuser", Guid.NewGuid())) : Page());
-        Assert.Contains("ambiguous", Assert.Throws<ToolException>(() => Resolve(service, Direct)).Message);
+        Assert.Contains("ambiguous", Assert.Throws<AnalysisInputException>(() => Resolve(service, Direct)).Message);
     }
 
     [Fact]
-    public void UnknownUserFails() => Assert.Contains("not found", Assert.Throws<ToolException>(() => Resolve(new FakeService(_ => Page()), Direct)).Message);
+    public void UnknownUserFails() => Assert.Contains("not found", Assert.Throws<AnalysisInputException>(() => Resolve(new FakeService(_ => Page()), Direct)).Message);
 
     [Fact]
     public void NoAssignmentsFails()
     {
         var service = new FakeService(q => q.EntityName == "systemuser" ? Page(new Entity("systemuser", UserId)) : Page());
-        Assert.Contains("no direct or team", Assert.Throws<ToolException>(() => Resolve(service, Direct)).Message);
+        Assert.Contains("no direct or team", Assert.Throws<AnalysisInputException>(() => Resolve(service, Direct)).Message);
     }
 
     [Theory]
@@ -126,7 +126,7 @@ public class UserRoleTests
     {
         var service = new FakeService(q => q.EntityName == "systemuser" ? Page(new Entity("systemuser", UserId)) :
             (q.LinkEntities[0].LinkToEntityName == "teamroles") == team ? Page(Role(Guid.NewGuid(), team: team)) : Page());
-        var error = Assert.Throws<ToolException>(() => Resolve(service, Direct));
+        var error = Assert.Throws<AnalysisInputException>(() => Resolve(service, Direct));
         Assert.Contains("Regenerate the metadata", error.Message);
     }
 
@@ -134,7 +134,7 @@ public class UserRoleTests
     public void DuplicateMetadataIdFailsRatherThanUnioningDifferentDefinitions()
     {
         var service = new FakeService(q => q.EntityName == "systemuser" ? Page(new Entity("systemuser", UserId)) : Page(Role(RootId)));
-        Assert.Contains("duplicated", Assert.Throws<ToolException>(() => Resolve(service, Direct, Direct)).Message);
+        Assert.Contains("duplicated", Assert.Throws<AnalysisInputException>(() => Resolve(service, Direct, Direct)).Message);
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public class UserRoleTests
         options.AddTo(command);
         var loaded = new LoadedConfiguration(".", new(), null,
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["DataverseUrl"] = url }).Build());
-        var error = await Assert.ThrowsAsync<ToolException>(() => DataverseRoleLookup.ResolveAsync(
+        var error = await Assert.ThrowsAsync<AnalysisInputException>(() => DataverseRoleLookup.ResolveAsync(
             options.Read(command.Parse("--user jane")), loaded, [Direct], NullLoggerFactory.Instance, CancellationToken.None));
         Assert.Contains("HTTPS Dataverse environment URL", error.Message);
         Assert.DoesNotContain("secret", error.Message);
@@ -439,7 +439,7 @@ public class UserRoleTests
         var command = new RootCommand();
         var options = new AnalysisOptions();
         options.AddTo(command);
-        var error = await Assert.ThrowsAsync<ToolException>(() => DataverseRoleLookup.ResolveAsync(
+        var error = await Assert.ThrowsAsync<AnalysisInputException>(() => DataverseRoleLookup.ResolveAsync(
             options.Read(command.Parse("--caller-user jane")), new LoadedConfiguration(".", new(), null), null,
             NullLoggerFactory.Instance, CancellationToken.None));
         Assert.Contains("downloaded security roles", error.Message);

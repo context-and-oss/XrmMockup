@@ -9,7 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PermissionAnalyzer.Core\PermissionAnalyzer.Core.csproj" />
     <!-- Use the .NET 10 contracts rather than Core's transitive netstandard snapshot-only API. -->
-    <ProjectReference Include="..\PermissionAnalyzer.Abstractions\PermissionAnalyzer.Abstractions.csproj" />
+    <ProjectReference Include="..\PermissionAnalyzer.Engine\PermissionAnalyzer.Engine.csproj" />
   </ItemGroup>
   <Import Project="Workspace.Dependencies.props" />
   <ItemGroup>

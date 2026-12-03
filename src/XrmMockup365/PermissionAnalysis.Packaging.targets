@@ -4,7 +4,7 @@
     <TargetsForTfmSpecificDebugSymbolsInPackage>$(TargetsForTfmSpecificDebugSymbolsInPackage);IncludePermissionLibrarySymbols</TargetsForTfmSpecificDebugSymbolsInPackage>
   </PropertyGroup>
   <ItemGroup>
-    <_PermissionLibraryName Include="XrmMockup.PermissionAnalyzer.Abstractions" />
+    <_PermissionLibraryName Include="XrmMockup.PermissionAnalyzer.Engine" />
     <_PermissionLibraryName Include="XrmMockup.PermissionAnalyzer.Core;XrmMockup.PermissionAnalyzer.Workspace" Condition="'$(TargetFramework)' == 'net10.0'" />
   </ItemGroup>
   <!-- Internal project references are embedded in the owning package, not released as separate packages. -->

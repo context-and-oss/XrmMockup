@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Options;
 
@@ -28,7 +29,7 @@ internal static class ConfigReader
         else
         {
             var fullPath = Path.GetFullPath(configPath);
-            if (!File.Exists(fullPath)) throw new ToolException($"Configuration file not found: {fullPath}");
+            if (!File.Exists(fullPath)) throw new AnalysisInputException($"Configuration file not found: {fullPath}");
             directory = Path.GetDirectoryName(fullPath)!;
             fileName = Path.GetFileName(fullPath);
         }

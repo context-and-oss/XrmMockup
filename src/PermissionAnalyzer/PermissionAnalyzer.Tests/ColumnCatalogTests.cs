@@ -5,12 +5,12 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Metadata;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
 using XrmMockup.PermissionAnalyzer.Workspace.Serialization;
 
@@ -115,7 +115,7 @@ public class ColumnCatalogTests
             var unsupported = JsonNode.Parse(await File.ReadAllTextAsync(a))!;
             unsupported["schemaVersion"] = 999;
             await File.WriteAllTextAsync(b, unsupported.ToJsonString());
-            Assert.Contains("Unsupported permission snapshot schema", Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(b)).Message);
+            Assert.Contains("Unsupported permission snapshot schema", Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(b)).Message);
         }
         finally { directory.Delete(true); }
     }
@@ -139,7 +139,7 @@ public class ColumnCatalogTests
             else if (kind == "duplicate-column") node["columnCatalog"]![0]!["columns"]!.AsArray().Add(node["columnCatalog"]![0]!["columns"]![0]!.DeepClone());
             else node["columnCatalog"]![0]!["columns"]![0]!["logicalName"] = "";
             await File.WriteAllTextAsync(path, node.ToJsonString());
-            Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path));
+            Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path));
         }
         finally { File.Delete(path); }
     }

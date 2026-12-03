@@ -4,10 +4,11 @@ using System.Text.Json;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
@@ -411,7 +412,7 @@ public class SnapshotTests
             var node = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!;
             node["graph"]!["nodes"]!.AsArray().Add((System.Text.Json.Nodes.JsonNode?)null);
             await File.WriteAllTextAsync(path, node.ToJsonString());
-            Assert.Contains("null facts", Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path)).Message);
+            Assert.Contains("null facts", Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path)).Message);
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
@@ -424,7 +425,7 @@ public class SnapshotTests
     public void RejectsReportsMalformedFilesAndUnsupportedSchemas(string content, string error)
     {
         var path = Path.GetTempFileName();
-        try { File.WriteAllText(path, content); Assert.Contains(error, Assert.Throws<ToolException>(() => AnalysisSnapshot.Read(path)).Message); }
+        try { File.WriteAllText(path, content); Assert.Contains(error, Assert.Throws<AnalysisInputException>(() => AnalysisSnapshot.Read(path)).Message); }
         finally { File.Delete(path); }
     }
 

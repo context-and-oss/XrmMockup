@@ -17,7 +17,7 @@ Reference `XrmMockup365`. There are two ways to obtain a reusable `PermissionAna
 
 No opt-in property, extra NuGet package, or special source import is required. NuGet
 includes the shared SDK library as a `lib` asset on all engine frameworks. Repository
-source tests reference Abstractions directly on all targets and Workspace on .NET 10,
+source tests reference Engine directly on all targets and Workspace on .NET 10,
 because the internal project references are private to the owning NuGet package.
 Source-analysis libraries are normal `lib/net10.0` assets, with dependencies resolved
 by NuGet. The Workspace assembly is loaded on demand in the default load context.

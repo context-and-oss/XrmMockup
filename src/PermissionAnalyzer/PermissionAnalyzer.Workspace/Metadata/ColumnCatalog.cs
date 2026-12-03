@@ -1,5 +1,6 @@
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Metadata;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
 

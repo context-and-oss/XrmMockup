@@ -20,7 +20,7 @@ plugins, workflows, custom APIs, and security can be tested without a live envir
     before changing configuration or writing examples.
 - `src/PermissionAnalyzer/`: static Dataverse privilege analysis shared by the SDK and
   standalone `xrmmockup-permissions` tool.
-  - `PermissionAnalyzer.Abstractions/`: SDK-free models, scopes, snapshot replay, graph evaluation, and role coverage
+  - `PermissionAnalyzer.Engine/`: framework-independent evaluator and SDK-free models, scopes, snapshot replay, and role coverage
     (`netstandard2.0` snapshot API; `net10.0` also exposes source loading).
   - `PermissionAnalyzer.Core/`: Roslyn operation extraction into the shared graph/evaluation engine (`netstandard2.0`).
   - `PermissionAnalyzer.Workspace/`: .NET 10 source loading, configuration, and
@@ -118,7 +118,7 @@ missing privileges or incomplete analysis.
 The .NET 10 SDK uses normal project references and ships its source-analysis libraries
 as `lib/net10.0` assets with ordinary NuGet dependencies. Load Workspace on demand in
 the default context.
-Source-tree tests reference Abstractions directly on all targets and Workspace on .NET 10;
+Source-tree tests reference Engine directly on all targets and Workspace on .NET 10;
 the owning package embeds those private internal project references. Snapshot loading/replay
 and checks are available on all engine targets without Roslyn or the CLI at runtime. In-process source loading
 requires a .NET 10+ host and the .NET 10 SDK. Keep the snapshot schema/evaluator shared

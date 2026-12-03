@@ -1,3 +1,4 @@
+using XrmMockup.PermissionAnalyzer.Engine;
 namespace XrmMockup.PermissionAnalyzer.Tool.Options;
 
 /// <summary>
@@ -29,7 +30,7 @@ internal sealed record AnalysisSettings(string Target, string? MetadataDirectory
         var target = solution is { } cliTarget ? Path.GetFullPath(cliTarget, currentDirectory)
             : configuration.Permissions.Solution is { } configuredTarget ? Path.GetFullPath(configuredTarget, configuration.Directory)
             : FindSolution(currentDirectory);
-        if (!File.Exists(target)) throw new ToolException($"Solution or project not found: {target}");
+        if (!File.Exists(target)) throw new AnalysisInputException($"Solution or project not found: {target}");
 
         // The analyzed solution is loaded once, as itself
         var plugins = configuration.Permissions.PluginSolutions.Select(p => Path.GetFullPath(p, configuration.Directory))
@@ -39,7 +40,7 @@ internal sealed record AnalysisSettings(string Target, string? MetadataDirectory
             .ToList();
         foreach (var plugin in plugins)
         {
-            if (!File.Exists(plugin)) throw new ToolException($"Plugin solution or project not found: {plugin}");
+            if (!File.Exists(plugin)) throw new AnalysisInputException($"Plugin solution or project not found: {plugin}");
         }
 
         string? metadataDirectory;
@@ -58,7 +59,7 @@ internal sealed record AnalysisSettings(string Target, string? MetadataDirectory
             return new AnalysisSettings(target, Directory.Exists(fallback) ? fallback : null, excludeProjects, plugins);
         }
 
-        if (!Directory.Exists(metadataDirectory)) throw new ToolException($"Metadata folder not found: {metadataDirectory}");
+        if (!Directory.Exists(metadataDirectory)) throw new AnalysisInputException($"Metadata folder not found: {metadataDirectory}");
         return new AnalysisSettings(target, metadataDirectory, excludeProjects, plugins);
     }
 
@@ -72,8 +73,8 @@ internal sealed record AnalysisSettings(string Target, string? MetadataDirectory
         return solutions.Count switch
         {
             1 => solutions[0],
-            0 => throw new ToolException($"No solution found in {directory}. Use --solution to give a solution or project."),
-            _ => throw new ToolException($"Several solutions found in {directory}. Use --solution to pick one."),
+            0 => throw new AnalysisInputException($"No solution found in {directory}. Use --solution to give a solution or project."),
+            _ => throw new AnalysisInputException($"Several solutions found in {directory}. Use --solution to pick one."),
         };
     }
 }

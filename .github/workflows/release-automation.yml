@@ -7,7 +7,7 @@ on:
       - 'Directory.Build.props'
       - 'src/MetadataGen/Directory.Build.props'
       - 'src/PermissionAnalyzer/Directory.Build.props'
-      - 'src/PermissionAnalyzer/PermissionAnalyzer.Abstractions/PermissionAnalyzer.Abstractions.csproj'
+      - 'src/PermissionAnalyzer/PermissionAnalyzer.Engine/PermissionAnalyzer.Engine.csproj'
       - 'tests/PermissionSnapshot/**'
       - 'src/PermissionAnalyzer/PermissionAnalyzer.Tool/PermissionAnalyzer.Tool.csproj'
       - 'src/MetadataGen/MetadataGenerator.Tool/MetadataGenerator.Tool.csproj'

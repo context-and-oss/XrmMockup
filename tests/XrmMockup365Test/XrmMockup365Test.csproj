@@ -38,7 +38,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\XrmMockup365\XrmMockup365.csproj" />
 		<!-- NuGet includes these lib assets; source tests reference their types on both frameworks. -->
-		<ProjectReference Include="..\..\src\PermissionAnalyzer\PermissionAnalyzer.Abstractions\PermissionAnalyzer.Abstractions.csproj" />
+		<ProjectReference Include="..\..\src\PermissionAnalyzer\PermissionAnalyzer.Engine\PermissionAnalyzer.Engine.csproj" />
 		<ProjectReference Include="..\..\src\PermissionAnalyzer\PermissionAnalyzer.Workspace\PermissionAnalyzer.Workspace.csproj" Condition="'$(TargetFramework)' == 'net10.0'" />
 		<ProjectReference Include="..\TestPluginAssembly365\TestPluginAssembly365.csproj" />
 		<!-- Intentionally load a net462 plugin assembly in both test hosts for regression coverage. -->

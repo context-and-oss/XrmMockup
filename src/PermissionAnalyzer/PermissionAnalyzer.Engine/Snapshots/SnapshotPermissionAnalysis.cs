@@ -1,6 +1,6 @@
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer;
 

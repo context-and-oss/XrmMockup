@@ -9,10 +9,20 @@ SDK setup: [permission checks](../permission-analysis-sdk.md).
 
 ## Architecture
 
-- **Abstractions** (`netstandard2.0;net10.0`, with source-loading API only on .NET 10+): SDK-free scopes, graph evaluation, snapshot format/replay, manifests, roles and coverage.
+- **Engine** (`netstandard2.0;net10.0`, with source-loading API only on .NET 10+): Framework-independent evaluator and SDK-free contracts: scopes, graph evaluation, snapshot format/replay, manifests, roles and coverage.
 - **Core** (`netstandard2.0`): Roslyn discovery/extraction into the shared evaluation engine.
 - **Workspace** (`net10.0`): MSBuild source loading, configuration and metadata readers.
 - **Tool** (`net10.0`): CLI, optional live role lookup and report writers.
+
+Engine ships as `XrmMockup.PermissionAnalyzer.Engine.dll` (formerly
+`XrmMockup.PermissionAnalyzer.Abstractions.dll`). Public SDK contracts retain the
+`XrmMockup.PermissionAnalyzer` namespace and public models retain
+`XrmMockup.PermissionAnalyzer.Core.Model`; shared internal snapshot, provenance,
+column catalog and loaded-project contracts use `XrmMockup.PermissionAnalyzer.Engine.Snapshots`.
+Shared input failures use the internal `XrmMockup.PermissionAnalyzer.Engine.AnalysisInputException`.
+The Roslyn Core project and its source namespaces are unchanged. The assembly identity
+changes, so binaries referencing the former assembly must be rebuilt; no compatibility
+assembly or additional package is introduced.
 
 These are shared internal libraries, not independently released packages. Core's
 existing package includes source-analysis libraries as ordinary `lib/net10.0` assets,

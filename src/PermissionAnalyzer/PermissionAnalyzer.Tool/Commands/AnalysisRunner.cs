@@ -1,4 +1,6 @@
 using System.Reflection;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
 using XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 using System.Text;
@@ -10,7 +12,6 @@ using XrmMockup.PermissionAnalyzer.Tool.Metadata;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
 using XrmMockup.PermissionAnalyzer.Tool.Workspace;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Commands;
 
@@ -112,7 +113,7 @@ internal static class AnalysisRunner
                 .WithDiagnostics(incomplete);
             if (request.Scope is not null && manifest.EntryPoints.Count == 0)
             {
-                throw new ToolException($"No entry point matches {request.Scope}");
+                throw new AnalysisInputException($"No entry point matches {request.Scope}");
             }
 
             CoverageReport? coverage = null;
@@ -135,7 +136,7 @@ internal static class AnalysisRunner
                 {
                     if (request.FailOnMissing)
                     {
-                        throw new ToolException(
+                        throw new AnalysisInputException(
                             $"No roles to check against: no {CliOptions.Role.Primary} or {CliOptions.CallerRole.Primary}, and nothing analyzed matches " +
                             $"{PermissionsConfiguration.SectionPath}:Principals or {PermissionsConfiguration.SectionPath}:Users");
                     }
@@ -163,7 +164,7 @@ internal static class AnalysisRunner
 
             return coverage is not null && request.FailOnMissing ? ExitCode(coverage, request.Strict, logger) : ExitCodes.Success;
         }
-        catch (ToolException ex)
+        catch (AnalysisInputException ex)
         {
             logger.LogError("{Message}", ex.Message);
             return ExitCodes.Error;
@@ -253,7 +254,7 @@ internal static class AnalysisRunner
             return null;
         }
 
-        if (!Directory.Exists(metadataDirectory)) throw new ToolException($"Metadata folder not found: {metadataDirectory}");
+        if (!Directory.Exists(metadataDirectory)) throw new AnalysisInputException($"Metadata folder not found: {metadataDirectory}");
         var roles = RoleLoader.Load(metadataDirectory);
         if (roles.Count == 0)
         {

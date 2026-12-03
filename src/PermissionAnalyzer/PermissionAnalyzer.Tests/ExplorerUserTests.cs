@@ -13,12 +13,12 @@ using WhoAmIResponse = Microsoft.Crm.Sdk.Messages.WhoAmIResponse;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Dataverse;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Web;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
@@ -102,7 +102,7 @@ public class ExplorerUserTests
     {
         var service = DefaultService(); var lifetime = new Lifetime();
         using var users = Users(service, lifetime);
-        await Assert.ThrowsAsync<ToolException>(() => users.SearchAsync("Alice", CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => users.SearchAsync("Alice", CancellationToken.None));
         Assert.Empty(service.Queries);
         var connection = await users.ConnectAsync(new(Url), CancellationToken.None);
         Assert.Equal(Bob, connection.ConnectedUser!.Id);
@@ -121,9 +121,9 @@ public class ExplorerUserTests
         Assert.Equal(PrivilegeDepth.Organization, roles.Depth("account", Privilege.Write));
         Assert.Null(roles.DirectGlobalDepth(GlobalRequirement.ActOnBehalfOfAnotherUser));
         Assert.False(roles.LiveSource!.IsCaller);
-        Assert.Throws<ToolException>(() => users.Selection(selected.SelectionId, true));
+        Assert.Throws<AnalysisInputException>(() => users.Selection(selected.SelectionId, true));
         users.Disconnect(); Assert.True(lifetime.Disposed); Assert.Null(users.Status.ConnectedUser);
-        Assert.Throws<ToolException>(() => users.Selection(selected.SelectionId, false));
+        Assert.Throws<AnalysisInputException>(() => users.Selection(selected.SelectionId, false));
     }
 
     [Theory]
@@ -135,7 +135,7 @@ public class ExplorerUserTests
     [InlineData("https://name:secret@example.crm.dynamics.com")]
     [InlineData("https://example.crm.dynamics.com?token=secret")]
     [InlineData("https://example.crm.dynamics.com.attacker.test")]
-    public void RejectsUnsafeConnectionTargets(string url) => Assert.Throws<ToolException>(() => ExplorerUsers.ValidateConnection(new(url)));
+    public void RejectsUnsafeConnectionTargets(string url) => Assert.Throws<AnalysisInputException>(() => ExplorerUsers.ValidateConnection(new(url)));
 
     [Fact]
     public async Task WhoAmIFailureDisposesConnectionAndAllowsRetryWithoutAnAssumedIdentity()
@@ -147,7 +147,7 @@ public class ExplorerUserTests
             ExplorerUsers.ConnectedService ConnectedFailure() => new(new Service(_ => Page(),
                 _ => throw new InvalidOperationException("secret from WhoAmI")), firstLifetime);
         });
-        var error = await Assert.ThrowsAsync<ToolException>(() => users.ConnectAsync(new(Url), CancellationToken.None));
+        var error = await Assert.ThrowsAsync<AnalysisInputException>(() => users.ConnectAsync(new(Url), CancellationToken.None));
         Assert.DoesNotContain("secret from WhoAmI", error.Message);
         Assert.True(firstLifetime.Disposed); Assert.False(users.Status.Connected);
         Assert.Null(users.Status.ConnectedUser); Assert.Null(users.Status.EnvironmentUrl);
@@ -165,7 +165,7 @@ public class ExplorerUserTests
             _ => new WhoAmIResponse { Results = new ParameterCollection { ["UserId"] = profileFailure ? Bob : Guid.Empty } },
             (_, _, _) => throw new InvalidOperationException("Profile unavailable"));
         using var users = Users(service, lifetime);
-        await Assert.ThrowsAsync<ToolException>(() => users.ConnectAsync(new(Url), CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => users.ConnectAsync(new(Url), CancellationToken.None));
         Assert.True(lifetime.Disposed); Assert.Null(users.Status.ConnectedUser); Assert.False(users.Status.Connected);
     }
 
@@ -174,18 +174,18 @@ public class ExplorerUserTests
     {
         var attempts = 0;
         using var failed = new ExplorerUsers([Reader], null, NullLoggerFactory.Instance, _ => { attempts++; throw new InvalidOperationException("secret-token"); });
-        var error = await Assert.ThrowsAsync<ToolException>(() => failed.ConnectAsync(new(Url), CancellationToken.None));
+        var error = await Assert.ThrowsAsync<AnalysisInputException>(() => failed.ConnectAsync(new(Url), CancellationToken.None));
         Assert.DoesNotContain("secret-token", error.Message); Assert.False(failed.Status.Connected);
-        await Assert.ThrowsAsync<ToolException>(() => failed.ConnectAsync(new(Url, "password"), CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => failed.ConnectAsync(new(Url, "password"), CancellationToken.None));
         Assert.Equal(1, attempts);
         var service = DefaultService(); using var users = Users(service, new());
         await users.ConnectAsync(new(Url), CancellationToken.None);
         foreach (var search in new[] { "", "a", new string('a', 201), "%" })
-            await Assert.ThrowsAsync<ToolException>(() => users.SearchAsync(search, CancellationToken.None));
+            await Assert.ThrowsAsync<AnalysisInputException>(() => users.SearchAsync(search, CancellationToken.None));
         Assert.Empty(service.Queries);
         await users.SearchAsync("a_%", CancellationToken.None);
         Assert.Equal("a[_][%]%", service.Queries[0].Criteria.Filters[0].Conditions[0].Values[0]);
-        await Assert.ThrowsAsync<ToolException>(() => users.ResolveAsync(new(Guid.Empty), CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => users.ResolveAsync(new(Guid.Empty), CancellationToken.None));
     }
 
     [Fact]
@@ -193,12 +193,12 @@ public class ExplorerUserTests
     {
         var service = new Service(query => query.EntityName == "systemuser" ? Page(User(Alice)) : Page(Role(Guid.NewGuid())));
         using var users = Users(service, new()); await users.ConnectAsync(new(Url), CancellationToken.None);
-        var error = await Assert.ThrowsAsync<ToolException>(() => users.ResolveAsync(new(Alice), CancellationToken.None));
+        var error = await Assert.ThrowsAsync<AnalysisInputException>(() => users.ResolveAsync(new(Alice), CancellationToken.None));
         Assert.Contains("missing or duplicated", error.Message);
         using var disabled = Users(new Service(_ => Page(User(Alice, true))), new()); await disabled.ConnectAsync(new(Url), CancellationToken.None);
-        await Assert.ThrowsAsync<ToolException>(() => disabled.ResolveAsync(new(Alice), CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => disabled.ResolveAsync(new(Alice), CancellationToken.None));
         using var noRoles = new ExplorerUsers([], null, NullLoggerFactory.Instance, _ => throw new Exception("must not connect"));
-        await Assert.ThrowsAsync<ToolException>(() => noRoles.ConnectAsync(new(Url), CancellationToken.None));
+        await Assert.ThrowsAsync<AnalysisInputException>(() => noRoles.ConnectAsync(new(Url), CancellationToken.None));
     }
 
     [Fact]
@@ -216,12 +216,12 @@ public class ExplorerUserTests
         var delegation = impersonated.GetProperty("entryPoints")[0].GetProperty("requirements").EnumerateArray()
             .Single(r => r.GetProperty("privilege").GetString() == GlobalRequirement.ActOnBehalfOfAnotherUser);
         Assert.Equal("missing", delegation.GetProperty("coverage").GetProperty("status").GetString());
-        Assert.Throws<ToolException>(() => model.Query(new("function", "Read", UserSelection: caller.SelectionId)));
-        Assert.Throws<ToolException>(() => model.Query(new("function", "Read", Roles: ["Reader"], UserSelection: app.SelectionId)));
-        Assert.Throws<ToolException>(() => model.Query(new("function", "Read", NoRoles: true, UserSelection: app.SelectionId)));
-        Assert.Throws<ToolException>(() => Model(users, true).Query(new("function", "Read", UserSelection: app.SelectionId)));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new("function", "Read", UserSelection: caller.SelectionId)));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new("function", "Read", Roles: ["Reader"], UserSelection: app.SelectionId)));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new("function", "Read", NoRoles: true, UserSelection: app.SelectionId)));
+        Assert.Throws<AnalysisInputException>(() => Model(users, true).Query(new("function", "Read", UserSelection: app.SelectionId)));
         users.Disconnect();
-        Assert.Throws<ToolException>(() => model.Query(new("function", "Read", UserSelection: app.SelectionId)));
+        Assert.Throws<AnalysisInputException>(() => model.Query(new("function", "Read", UserSelection: app.SelectionId)));
     }
 
     [Fact]

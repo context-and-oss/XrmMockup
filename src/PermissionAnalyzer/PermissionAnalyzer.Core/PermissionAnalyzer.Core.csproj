@@ -13,7 +13,7 @@
     <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tool" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\PermissionAnalyzer.Abstractions\PermissionAnalyzer.Abstractions.csproj" />
+    <ProjectReference Include="..\PermissionAnalyzer.Engine\PermissionAnalyzer.Engine.csproj" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
   </ItemGroup>
 </Project>

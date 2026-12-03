@@ -5,10 +5,10 @@
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <!-- Shared across independently versioned owning packages. Bump only for a breaking contract change. -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <AssemblyName>XrmMockup.PermissionAnalyzer.Abstractions</AssemblyName>
+    <AssemblyName>XrmMockup.PermissionAnalyzer.Engine</AssemblyName>
     <!-- Internal assembly, shipped by the owning products rather than independently released. -->
     <IsPackable>false</IsPackable>
-    <Description>SDK-free contracts, snapshot replay and role coverage for XrmMockup static permission checks.</Description>
+    <Description>Framework-independent evaluator and SDK-free contracts, snapshot replay and role coverage for XrmMockup static permission checks.</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Core" />

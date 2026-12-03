@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.Extensions.Logging;
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
@@ -143,7 +145,7 @@ internal sealed class CodeLoader(ILogger<CodeLoader> logger, bool collectIncompl
             // Logged before compiling, which is most of the time spent per project, so a slow project shows
             logger.LogInformation(pluginCode ? "Analyzing {Project} for plugin cascades" : "Analyzing {Project}", project.Name);
             var compilation = await project.GetCompilationAsync(cancellationToken)
-                ?? throw new ToolException($"Could not compile {project.Name}");
+                ?? throw new AnalysisInputException($"Could not compile {project.Name}");
             compilation = compilation.WithOptions(compilation.Options
                 .WithCryptoKeyFile(null)
                 .WithCryptoKeyContainer(null)
@@ -159,7 +161,7 @@ internal sealed class CodeLoader(ILogger<CodeLoader> logger, bool collectIncompl
                       "Microsoft.NETFramework.ReferenceAssemblies.net* package (such as net462), which puts them in the NuGet cache, " +
                       $"or set {FrameworkReferences.Property} to a folder with them."
                     : " Restore or build it on this machine first.";
-                throw new ToolException($"Could not load {project.Name}: its references didn't resolve.{hint}{problems}");
+                throw new AnalysisInputException($"Could not load {project.Name}: its references didn't resolve.{hint}{problems}");
             }
 
             if (collectIncompleteSource)
@@ -223,12 +225,12 @@ internal sealed class CodeLoader(ILogger<CodeLoader> logger, bool collectIncompl
 
         if (analyzed == 0 && excluded.Count > 0)
         {
-            throw new ToolException($"No project in {path} is left to analyze: {excluded.Count} excluded, the rest don't reference the Dataverse SDK");
+            throw new AnalysisInputException($"No project in {path} is left to analyze: {excluded.Count} excluded, the rest don't reference the Dataverse SDK");
         }
 
         if (analyzed == 0)
         {
-            throw new ToolException($"No project in {path} references the Dataverse SDK, so there is nothing to analyze. If one should, restore or build it on this machine first: until then its package references don't resolve.");
+            throw new AnalysisInputException($"No project in {path} references the Dataverse SDK, so there is nothing to analyze. If one should, restore or build it on this machine first: until then its package references don't resolve.");
         }
     }
 

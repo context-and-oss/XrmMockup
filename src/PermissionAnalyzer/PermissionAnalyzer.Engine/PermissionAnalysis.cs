@@ -1,9 +1,9 @@
 #if NET10_0_OR_GREATER
 using System.Reflection;
 #endif
-using XrmMockup.PermissionAnalyzer.Tool;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer;
 
@@ -41,7 +41,7 @@ public abstract class PermissionAnalysis
     {
         if (string.IsNullOrWhiteSpace(snapshotPath)) throw new ArgumentException("A snapshot path is required.", nameof(snapshotPath));
         try { return new SnapshotPermissionAnalysis(AnalysisSnapshot.Read(snapshotPath)); }
-        catch (ToolException ex) { throw new InvalidDataException(ex.Message, ex); }
+        catch (AnalysisInputException ex) { throw new InvalidDataException(ex.Message, ex); }
     }
 
     /// <summary>Builds a fresh manifest against the current mockup metadata, reusing the loaded source graph.</summary>

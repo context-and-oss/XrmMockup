@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
-using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Output;
 

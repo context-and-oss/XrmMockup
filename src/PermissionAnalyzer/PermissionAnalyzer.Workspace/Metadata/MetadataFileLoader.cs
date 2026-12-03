@@ -3,6 +3,7 @@ using System.Xml;
 using XrmMockup.PermissionAnalyzer.Workspace.Serialization;
 using Microsoft.Xrm.Sdk.Metadata;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
 

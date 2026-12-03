@@ -1,13 +1,34 @@
 using XrmMockup.PermissionAnalyzer.Core.Analysis;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool.Output;
-using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
-using XrmMockup.PermissionAnalyzer.Tool.Workspace;
+using XrmMockup.PermissionAnalyzer.Engine;
+using XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
 
 public sealed class SnapshotSdkTests
 {
+    [Fact]
+    public void SharedContractsBelongToEngineAndKeepPublicNamespaces()
+    {
+        var engine = typeof(PermissionAnalysis).Assembly;
+        Assert.Equal("XrmMockup.PermissionAnalyzer.Engine", engine.GetName().Name);
+        Assert.Equal("XrmMockup.PermissionAnalyzer", typeof(PermissionAnalysis).Namespace);
+        Assert.Equal("XrmMockup.PermissionAnalyzer.Core.Model", typeof(Manifest).Namespace);
+        Assert.Same(engine, typeof(Manifest).Assembly);
+        foreach (var type in new[] { typeof(AnalysisSnapshot), typeof(AnalysisProvenance), typeof(InputFingerprint),
+            typeof(LoadedProject), typeof(ColumnDefinition), typeof(TableColumnCatalog) })
+        {
+            Assert.Same(engine, type.Assembly);
+            Assert.Equal("XrmMockup.PermissionAnalyzer.Engine.Snapshots", type.Namespace);
+            Assert.False(type.IsPublic);
+        }
+        Assert.Same(engine, typeof(AnalysisInputException).Assembly);
+        Assert.Equal("XrmMockup.PermissionAnalyzer.Engine", typeof(AnalysisInputException).Namespace);
+        Assert.False(typeof(AnalysisInputException).IsPublic);
+        Assert.DoesNotContain(engine.GetTypes(), type => type.Namespace is { } ns
+            && ns.StartsWith("XrmMockup.PermissionAnalyzer.Tool", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task ReplaysAfterDeletingTheSnapshotAndNeverNeedsTheOriginalSource()
     {

@@ -1,4 +1,4 @@
-namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
+namespace XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 /// <summary>Presentation-only metadata, not extraction rules or evidence of record-level access.</summary>
 internal sealed record ColumnDefinition(string LogicalName, string? DisplayName);

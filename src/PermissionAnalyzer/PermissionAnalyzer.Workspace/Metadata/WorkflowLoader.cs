@@ -1,6 +1,7 @@
 using System.Runtime.Serialization;
 using Microsoft.Xrm.Sdk;
 using XrmMockup.PermissionAnalyzer.Core.Model;
+using XrmMockup.PermissionAnalyzer.Engine;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Metadata;
 
@@ -36,7 +37,7 @@ internal static class WorkflowLoader
             {
                 using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
                 return serializer.ReadObject(stream) as Entity
-                    ?? throw new ToolException($"Not a workflow: {file}");
+                    ?? throw new AnalysisInputException($"Not a workflow: {file}");
             })
             .Select(Convert)
             .OfType<WorkflowRegistration>()

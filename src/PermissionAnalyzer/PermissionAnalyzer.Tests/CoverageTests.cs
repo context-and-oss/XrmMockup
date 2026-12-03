@@ -1,6 +1,6 @@
 using XrmMockup.PermissionAnalyzer.Core.Coverage;
 using XrmMockup.PermissionAnalyzer.Core.Model;
-using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Engine;
 using XrmMockup.PermissionAnalyzer.Tool.Commands;
 using XrmMockup.PermissionAnalyzer.Tool.Options;
 using XrmMockup.PermissionAnalyzer.Tool.Output;
@@ -162,7 +162,7 @@ public class CoverageTests
     public void UserIdsInConfigurationAreNormalized()
     {
         Assert.Equal(UserId, CoverageSetup.UserId("{" + UserId.ToUpperInvariant() + "}"));
-        var error = Assert.Throws<ToolException>(() => CoverageSetup.UserId("svc-plugins"));
+        var error = Assert.Throws<AnalysisInputException>(() => CoverageSetup.UserId("svc-plugins"));
         Assert.StartsWith("XrmMockup:Permissions:Users:svc-plugins isn't a user id", error.Message);
     }
 
@@ -241,7 +241,7 @@ public class CoverageTests
     [Fact]
     public void SuppressionWithoutTableNeedsAGlobalPrivilegeName()
     {
-        var exception = Assert.Throws<ToolException>(() => CoverageSetup.Suppression(new SuppressionConfiguration { Privilege = "Create" }, 2));
+        var exception = Assert.Throws<AnalysisInputException>(() => CoverageSetup.Suppression(new SuppressionConfiguration { Privilege = "Create" }, 2));
 
         Assert.StartsWith("XrmMockup:Permissions:Suppress:2 has no Table", exception.Message);
     }
@@ -378,7 +378,7 @@ public class CoverageTests
     [Fact]
     public void UnknownRoleIsAnErrorWithSuggestions()
     {
-        var error = Assert.Throws<ToolException>(() =>
+        var error = Assert.Throws<AnalysisInputException>(() =>
             CoverageSetup.Create([Integration, Manager, Salesperson], ["Salesperon"], [], new PermissionsConfiguration(), requireRoles: true));
 
         Assert.Contains("Unknown security role 'Salesperon' in --role. Did you mean 'Salesperson'", error.Message);
@@ -391,7 +391,7 @@ public class CoverageTests
         {
             Principals = new() { ["Contoso.Functions"] = new PrincipalConfiguration { Roles = ["Integration"] } },
         };
-        var error = Assert.Throws<ToolException>(() => CoverageSetup.Create([Integration], [], [], configuration, requireRoles: true));
+        var error = Assert.Throws<AnalysisInputException>(() => CoverageSetup.Create([Integration], [], [], configuration, requireRoles: true));
 
         Assert.Contains("in XrmMockup:Permissions:Principals:Contoso.Functions. Did you mean 'Integration App'?", error.Message);
     }
@@ -413,7 +413,7 @@ public class CoverageTests
     public void FailingNeedsRolesAndAPlainRunDoesnt()
     {
         Assert.Null(CoverageSetup.Create([Salesperson], [], [], new PermissionsConfiguration(), requireRoles: false));
-        var error = Assert.Throws<ToolException>(() => CoverageSetup.Create([Salesperson], [], [], new PermissionsConfiguration(), requireRoles: true));
+        var error = Assert.Throws<AnalysisInputException>(() => CoverageSetup.Create([Salesperson], [], [], new PermissionsConfiguration(), requireRoles: true));
         Assert.StartsWith("No roles to check against", error.Message);
     }
 
@@ -428,14 +428,14 @@ public class CoverageTests
         Assert.NotNull(CoverageSetup.Create([Integration], [], [], configuration, requireRoles: false));
         // Without roles to look them up in, a plain run only lists what the code needs
         Assert.Null(CoverageSetup.Create(null, [], [], configuration, requireRoles: false));
-        Assert.Throws<ToolException>(() => CoverageSetup.Create(null, [], [], configuration, requireRoles: true));
+        Assert.Throws<AnalysisInputException>(() => CoverageSetup.Create(null, [], [], configuration, requireRoles: true));
     }
 
     [Fact]
     public void SuppressionWithUnknownPrivilegeIsAnError()
     {
         var configuration = new PermissionsConfiguration { Suppress = [new SuppressionConfiguration { Table = "account", Privilege = "Update" }] };
-        var error = Assert.Throws<ToolException>(() => CoverageSetup.Create([Salesperson], ["Salesperson"], [], configuration, requireRoles: true));
+        var error = Assert.Throws<AnalysisInputException>(() => CoverageSetup.Create([Salesperson], ["Salesperson"], [], configuration, requireRoles: true));
 
         Assert.StartsWith("XrmMockup:Permissions:Suppress:0 has an unknown Privilege 'Update'", error.Message);
     }

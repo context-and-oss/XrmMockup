@@ -1,6 +1,4 @@
-using XrmMockup.PermissionAnalyzer.Tool.Workspace;
-
-namespace XrmMockup.PermissionAnalyzer.Tool.Output;
+namespace XrmMockup.PermissionAnalyzer.Engine.Snapshots;
 
 internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedProject> Projects, IReadOnlyList<string> Exclusions,
     string ConfigurationHash, IReadOnlyList<InputFingerprint> Metadata);

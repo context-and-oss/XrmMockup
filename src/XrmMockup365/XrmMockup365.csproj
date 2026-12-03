@@ -75,7 +75,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\PermissionAnalyzer\PermissionAnalyzer.Abstractions\PermissionAnalyzer.Abstractions.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\PermissionAnalyzer\PermissionAnalyzer.Engine\PermissionAnalyzer.Engine.csproj" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
