@@ -1,6 +1,6 @@
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
-* No unreleased changes.
+* Fix: Use ordinal comparison for entity metadata catalogs (#394)
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.21.2 - 1 December 2026
