@@ -9,21 +9,25 @@ SDK setup: [permission checks](../permission-analysis-sdk.md).
 
 ## Architecture
 
-- **Abstractions** (`netstandard2.0`): SDK-free scopes, manifests, roles and coverage.
-- **Core** (`netstandard2.0`): Roslyn discovery, extraction, call graphs and cascades.
+- **Abstractions** (`netstandard2.0;net10.0`, with source-loading API only on .NET 10+): SDK-free scopes, graph evaluation, snapshot format/replay, manifests, roles and coverage.
+- **Core** (`netstandard2.0`): Roslyn discovery/extraction into the shared evaluation engine.
 - **Workspace** (`net10.0`): MSBuild source loading, configuration and metadata readers.
 - **Tool** (`net10.0`): CLI, optional live role lookup and report writers.
 
 These are shared internal libraries, not independently released packages. Core's
-existing package carries an opt-in analyzer payload, loaded in an isolated context;
-neither dotnet tool is bundled into Core.
+existing package includes source-analysis libraries as ordinary `lib/net10.0` assets,
+with NuGet resolving their dependencies and normal on-demand assembly loading;
+neither dotnet tool is bundled into Core. Snapshot loading and replay are available on
+all engine frameworks and do not need source-analysis libraries.
 
 Pipeline: load compilations → discover entry points → extract method summaries →
 evaluate reachable calls and plugin/workflow triggers → build manifest → check roles.
 Source graphs can be reused; SDK metadata, roles and assignments are read at check time.
 The CLI can persist a complete extracted graph with frozen analysis metadata and query it without Roslyn
 source loading. Replay evaluates operations/cascades and coverage afresh, retaining source diagnostics.
-Its versioned snapshot format is separate from JSON reports; see the CLI's snapshot documentation.
+The SDK shares that same strict versioned reader/evaluator through `PermissionAnalysis.LoadSnapshot`;
+its snapshot format is separate from JSON reports. SDK checks resolve current mockup roles and
+registrations, never reuse saved role coverage. See the CLI's snapshot documentation.
 Checks never mutate mockup state or run automatically during CRUD.
 
 ## Analysis contract

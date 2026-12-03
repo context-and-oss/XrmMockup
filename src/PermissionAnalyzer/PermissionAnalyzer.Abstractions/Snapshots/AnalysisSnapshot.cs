@@ -30,7 +30,7 @@ internal sealed record AnalysisSnapshot(
     internal const int CurrentSchemaVersion = 1;
     private const string SnapshotKind = "xrmmockup-permissions-snapshot";
 
-    internal static AnalysisSnapshot Create(ManifestBuilder builder, AnalysisProvenance inputs,
+    internal static AnalysisSnapshot Create(AnalysisBuilder builder, AnalysisProvenance inputs,
         IReadOnlyList<UnresolvedOperation> diagnostics, IReadOnlyList<RoleDefinition>? roles,
         string version, string sourceRoot, IReadOnlyList<TableColumnCatalog>? columnCatalog = null) => new(SnapshotKind, CurrentSchemaVersion, version, sourceRoot,
             inputs, builder.Extracted(), diagnostics.OrderBy(d => d.Source.Location)
@@ -84,8 +84,12 @@ internal sealed record AnalysisSnapshot(
         var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllTextAsync(temporary, Encoding.UTF8.GetString(bytes) + "\n", new UTF8Encoding(false), cancellationToken);
-            File.Move(temporary, fullPath, overwrite: true);
+            var contents = new UTF8Encoding(false).GetBytes(Encoding.UTF8.GetString(bytes) + "\n");
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+                await output.WriteAsync(contents, 0, contents.Length, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
+            else File.Move(temporary, fullPath);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

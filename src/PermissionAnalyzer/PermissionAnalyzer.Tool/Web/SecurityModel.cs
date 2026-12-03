@@ -82,9 +82,9 @@ internal sealed class SecurityModel(string root, ExtractedAnalysis graph,
         return document.RootElement.Clone();
     }
 
-    private ManifestBuilder Builder()
+    private AnalysisBuilder Builder()
     {
-        var builder = ManifestBuilder.Restore(root, graph);
+        var builder = AnalysisBuilder.Restore(root, graph);
         builder.AddEntryMethods(configuration.EntryPoints);
         return builder;
     }

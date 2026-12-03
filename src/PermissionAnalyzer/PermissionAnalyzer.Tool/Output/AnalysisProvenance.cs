@@ -6,9 +6,7 @@ using XrmMockup.PermissionAnalyzer.Tool.Workspace;
 
 namespace XrmMockup.PermissionAnalyzer.Tool.Output;
 
-/// <summary>Stable inputs only. Authentication and live lookup timestamps are deliberately excluded.</summary>
-internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedProject> Projects, IReadOnlyList<string> Exclusions,
-    string ConfigurationHash, IReadOnlyList<InputFingerprint> Metadata)
+internal static class AnalysisProvenanceCapture
 {
     public static AnalysisProvenance Create(AnalysisSettings settings, PermissionsConfiguration permissions,
         IReadOnlyList<LoadedProject> projects, bool noRoles)
@@ -53,5 +51,3 @@ internal sealed record AnalysisProvenance(string Target, IReadOnlyList<LoadedPro
         }
     }
 }
-
-internal sealed record InputFingerprint(string Path, string Sha256);

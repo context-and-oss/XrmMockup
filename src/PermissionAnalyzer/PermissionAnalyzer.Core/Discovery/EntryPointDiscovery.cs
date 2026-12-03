@@ -22,14 +22,6 @@ internal sealed class EntryPointDiscovery(Compilation compilation, XrmSymbols sy
     /// </summary>
     private const string Unknown = "?";
 
-    private static readonly IReadOnlyDictionary<int, string> StageNames = new Dictionary<int, string>
-    {
-        [10] = "PreValidation",
-        [20] = "PreOperation",
-        [30] = "MainOperation",
-        [40] = "PostOperation",
-    };
-
     private static readonly string[] FunctionAttributes =
     [
         "Microsoft.Azure.Functions.Worker.FunctionAttribute",
@@ -40,7 +32,7 @@ internal sealed class EntryPointDiscovery(Compilation compilation, XrmSymbols sy
 
     public List<PluginClass> Plugins { get; } = [];
 
-    public static string StageName(int stage) => StageNames.TryGetValue(stage, out var name) ? name : stage.ToString();
+    public static string StageName(int stage) => PluginStages.Name(stage);
 
     public EntryPointDiscovery Discover(CancellationToken cancellationToken = default)
     {

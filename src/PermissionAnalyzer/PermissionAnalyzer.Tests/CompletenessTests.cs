@@ -179,19 +179,19 @@ public class CompletenessTests
             var metadata = Path.Combine(directory, "Metadata.xml");
             File.WriteAllText(metadata, "first");
             var settings = new AnalysisSettings(Path.Combine(directory, "Test.csproj"), directory, ["*.Tests"], []);
-            var first = AnalysisProvenance.Create(settings, new PermissionsConfiguration(), [], noRoles: true);
-            var second = AnalysisProvenance.Create(settings, new PermissionsConfiguration
+            var first = AnalysisProvenanceCapture.Create(settings, new PermissionsConfiguration(), [], noRoles: true);
+            var second = AnalysisProvenanceCapture.Create(settings, new PermissionsConfiguration
             {
                 Users = new() { ["user"] = new() { Roles = ["Other role"] } }
             }, [], noRoles: true);
             Assert.Equal(JsonSerializer.Serialize(first), JsonSerializer.Serialize(second));
             Assert.Single(first.Metadata);
             File.WriteAllText(metadata, "second");
-            Assert.NotEqual(first.Metadata[0].Sha256, AnalysisProvenance.Create(settings, new(), [], true).Metadata[0].Sha256);
+            Assert.NotEqual(first.Metadata[0].Sha256, AnalysisProvenanceCapture.Create(settings, new(), [], true).Metadata[0].Sha256);
             var a = new PermissionsConfiguration { Principals = new() { ["B"] = new(), ["A"] = new() } };
             var b = new PermissionsConfiguration { Principals = new() { ["A"] = new(), ["B"] = new() } };
-            Assert.Equal(AnalysisProvenance.Create(settings, a, [], false).ConfigurationHash,
-                AnalysisProvenance.Create(settings, b, [], false).ConfigurationHash);
+            Assert.Equal(AnalysisProvenanceCapture.Create(settings, a, [], false).ConfigurationHash,
+                AnalysisProvenanceCapture.Create(settings, b, [], false).ConfigurationHash);
         }
         finally { Directory.Delete(directory, recursive: true); }
     }

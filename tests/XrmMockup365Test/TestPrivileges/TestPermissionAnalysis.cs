@@ -1,8 +1,6 @@
-#if DATAVERSE_SERVICE_CLIENT
 using System;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Collections.Generic;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
@@ -22,25 +20,27 @@ namespace DG.XrmMockupTest
 {
     public class TestPermissionAnalysis : UnitTestBase
     {
-        private static readonly Lazy<Task<PermissionAnalysis>> Analysis = new Lazy<Task<PermissionAnalysis>>(() =>
-            PermissionAnalysis.LoadAsync(Path.GetFullPath(Path.Combine(FindRoot(), "tests/TestPluginAssembly365/TestPluginAssembly365.csproj"))));
+        private static readonly Lazy<PermissionAnalysis> Analysis = new Lazy<PermissionAnalysis>(() =>
+            PermissionAnalysis.LoadSnapshot(Path.Combine(AppContext.BaseDirectory, "permissions.snapshot.json")));
 
         public TestPermissionAnalysis(XrmMockupFixture fixture) : base(fixture) { }
 
-        private static string FindRoot()
+#if !DATAVERSE_SERVICE_CLIENT
+        [Fact]
+        public void FrameworkHostLoadsSnapshotsWithoutSourceLoadingApi()
         {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "XrmMockup.slnx"))) directory = directory.Parent;
-            return directory?.FullName ?? throw new DirectoryNotFoundException("Repository root not found");
+            Assert.NotNull(Analysis.Value);
+            Assert.Null(typeof(PermissionAnalysis).GetMethod("LoadAsync"));
         }
+#endif
 
         [Fact]
-        public async System.Threading.Tasks.Task LoadsReusableSourceAndSelectsTypedPluginWithoutExecutingIt()
+        public void LoadsReusableSnapshotAndSelectsTypedPluginWithoutExecutingIt()
         {
-            var analysis = await Analysis.Value;
-            Assert.Equal("XrmMockup.PermissionAnalysis", System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(analysis.GetType().Assembly).Name);
-            Assert.DoesNotContain(System.Runtime.Loader.AssemblyLoadContext.Default.Assemblies,
-                a => a.GetName().Name == "XrmMockup.PermissionAnalyzer.Workspace");
+            var analysis = Analysis.Value;
+            Assert.Same(typeof(PermissionAnalysis).Assembly, analysis.GetType().Assembly);
+            Assert.DoesNotContain(analysis.GetType().Assembly.GetReferencedAssemblies(),
+                a => a.Name.StartsWith("Microsoft.CodeAnalysis", StringComparison.Ordinal));
             var result = crm.CheckPermissions(analysis, PermissionSelector.Plugin<AccountTagPlugin>(Operation.Create, Stage.PostOperation), SecurityRoles.XrmMockupTestAccessTeam);
             result.ThrowIfFailed();
             Assert.True(result.Passed);
@@ -49,9 +49,9 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task CreateWithoutPluginsStillChecksDirectPrivilegeAndRoleChanges()
+        public void CreateWithoutPluginsStillChecksDirectPrivilegeAndRoleChanges()
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             // Business unit has no registered source plugins, but Create is still required.
             var scope = PermissionSelector.Operation<BusinessUnit>(Operation.Create, b => b.Name);
             var role = crm.CloneSecurityRole("XrmMockup Test Access Team");
@@ -70,9 +70,9 @@ namespace DG.XrmMockupTest
         [InlineData("Retrieve", AccessRights.ReadAccess)]
         [InlineData("Update", AccessRights.WriteAccess)]
         [InlineData("Delete", AccessRights.DeleteAccess)]
-        public async System.Threading.Tasks.Task DirectRequirementsMatchHandlerDenials(string message, AccessRights access)
+        public void DirectRequirementsMatchHandlerDenials(string message, AccessRights access)
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var role = crm.CloneSecurityRole("XrmMockup Test Access Team");
             role.Privileges[ctx_child.EntityLogicalName][access] = new RolePrivilege
             {
@@ -104,10 +104,10 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task ParentOwnershipDoesNotOverrideMissingChildCreatePrivilege()
+        public void ParentOwnershipDoesNotOverrideMissingChildCreatePrivilege()
         {
             crm.DisableRegisteredPlugins(true);
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var role = crm.CloneSecurityRole("XrmMockup Test Access Team");
             role.Privileges[Contact.EntityLogicalName].Remove(AccessRights.CreateAccess);
             crm.AddSecurityRole(role);
@@ -142,9 +142,9 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task CombinedRolesAndCurrentUserTeamAssignments()
+        public void CombinedRolesAndCurrentUserTeamAssignments()
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var scope = PermissionSelector.Operation<BusinessUnit>(Operation.Create, b => b.Name);
             var denied = crm.CloneSecurityRole("XrmMockup Test Access Team");
             denied.Privileges["businessunit"] = new Dictionary<AccessRights, RolePrivilege>();
@@ -166,9 +166,9 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task ChecksDoNotChangeMockupState()
+        public void ChecksDoNotChangeMockupState()
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var user = crm.CreateUser(orgAdminService, crm.RootBusinessUnit, SecurityRoles.XrmMockupTestAccessTeam);
             var core = (Core)typeof(XrmMockupBase).GetField("Core", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(crm);
             var before = core.TakeJsonSnapshot();
@@ -178,9 +178,9 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task NewlyRegisteredWorkflowMakesAnalysisIncompleteWithoutExecutingIt()
+        public void NewlyRegisteredWorkflowMakesAnalysisIncompleteWithoutExecutingIt()
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var scope = PermissionSelector.Operation<BusinessUnit>(Operation.Create, b => b.Name);
             var core = (Core)typeof(XrmMockupBase).GetField("Core", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(crm);
             crm.CheckPermissions(analysis, scope, SecurityRoles.SystemAdministrator).ThrowIfFailed();
@@ -272,9 +272,9 @@ namespace DG.XrmMockupTest
         }
 
         [Fact]
-        public async System.Threading.Tasks.Task ValidationAndSdkAttributeSelectors()
+        public void ValidationAndSdkAttributeSelectors()
         {
-            var analysis = await Analysis.Value;
+            var analysis = Analysis.Value;
             var scope = PermissionSelector.Operation<Account>(Operation.Update, a => a.Name, a => a.PrimaryContactId);
             Assert.Equal("account", scope.Table);
             Assert.Equal(new[] { "name", "primarycontactid" }, scope.Columns);
@@ -289,4 +289,3 @@ namespace DG.XrmMockupTest
         }
     }
 }
-#endif

@@ -27,6 +27,9 @@ for plugins compiled against .NET Framework 4.6.2.
 * Enforces the security model of CRM, thus allowing you to test your security roles and business unit setup.
 * Enables changing the time of the internal clock of XrmMockup during tests, which enables testing of time-based events (i.e waiting workflows or other time-sensitive business logic).
 
+Permission SDK tests can load a CLI-generated snapshot on every supported framework;
+direct source analysis runs in .NET 10+. See [SDK setup](docs/permission-analysis-sdk.md).
+
 ## Releasing
 
 Maintainers: see [RELEASE.md](RELEASE.md) for PR labels, repository setup, and independent product releases.

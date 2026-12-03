@@ -52,13 +52,13 @@ internal static class AnalysisRunner
                 : CoverageSetup.Create(roles, request.Roles, request.CallerRoles, configuration.Permissions, request.FailOnMissing, liveRoles.User, liveRoles.Caller);
 
             var root = snapshot is null ? Path.GetDirectoryName(settings!.Target)! : Path.GetDirectoryName(Path.GetFullPath(request.Snapshot!))!;
-            ManifestBuilder builder;
+            AnalysisBuilder builder;
             IReadOnlyList<UnresolvedOperation> incomplete;
             AnalysisProvenance? inputs;
             IReadOnlyList<TableColumnCatalog> columns;
             if (snapshot is not null)
             {
-                builder = ManifestBuilder.Restore(root, snapshot.Graph);
+                builder = AnalysisBuilder.Restore(root, snapshot.Graph);
                 incomplete = snapshot.Diagnostics;
                 inputs = snapshot.Inputs;
                 columns = request.Web && request.Metadata is { } columnDirectory
@@ -72,19 +72,20 @@ internal static class AnalysisRunner
             {
                 var metadataFile = settings!.MetadataDirectory is { } fileDirectory ? LoadMetadataFile(fileDirectory, logger) : null;
                 columns = metadataFile?.ColumnCatalog ?? [];
-                builder = new ManifestBuilder(root, RuleSetup.Create(configuration.Permissions), metadataFile?.Lookups);
+                var sourceBuilder = new ManifestBuilder(root, RuleSetup.Create(configuration.Permissions), metadataFile?.Lookups);
+                builder = sourceBuilder;
                 if (settings.MetadataDirectory is { } metadataDirectory) AddMetadata(builder, metadataDirectory, metadataFile?.PluginSteps ?? [], logger);
                 builder.AddEntryMethods(configuration.Permissions.EntryPoints);
                 var projects = new List<LoadedProject>();
-                incomplete = await XrmMockup.PermissionAnalyzer.Workspace.SourceLoader.AddAsync(builder, settings, loggerFactory,
+                incomplete = await XrmMockup.PermissionAnalyzer.Workspace.SourceLoader.AddAsync(sourceBuilder, settings, loggerFactory,
                     cancellationToken, collectIncompleteSource: true, projects: projects);
                 inputs = request.Web || request.Format == ReportFormat.Json
-                    ? AnalysisProvenance.Create(settings, configuration.Permissions, projects, noRoles) : null;
+                    ? AnalysisProvenanceCapture.Create(settings, configuration.Permissions, projects, noRoles) : null;
                 if (request.SaveSnapshot is { } savePath)
                 {
                     // Capture before adding query-specific entry methods/operations or evaluating any scope.
                     var artifact = AnalysisSnapshot.Create(builder,
-                        AnalysisProvenance.Create(settings, configuration.Permissions, projects, noRoles: true),
+                        AnalysisProvenanceCapture.Create(settings, configuration.Permissions, projects, noRoles: true),
                         incomplete, roles, version, SarifManifestWriter.RepositoryPath(root), columns);
                     await artifact.SaveAsync(savePath, cancellationToken);
                     logger.LogInformation("Wrote complete analysis snapshot to {Path}", Path.GetFullPath(savePath));
@@ -225,7 +226,7 @@ internal static class AnalysisRunner
     /// <summary>
     /// The plugin steps, and the workflows and the privilege catalog of the metadata folder.
     /// </summary>
-    private static void AddMetadata(ManifestBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
+    private static void AddMetadata(AnalysisBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
     {
         builder.AddPluginSteps(steps);
 

@@ -191,7 +191,7 @@ internal sealed class CodeLoader(ILogger<CodeLoader> logger, bool collectIncompl
                 continue;
             }
             analyzed++;
-            Projects.Add(LoadedProject.Of(project, compilation, reportingRoot ?? solutionDirectory, pluginCode, cancellationToken));
+            Projects.Add(LoadedProjectCapture.Of(project, compilation, reportingRoot ?? solutionDirectory, pluginCode, cancellationToken));
 
             // Calls the compiler can't bind are invisible to the analysis, so say how much is affected. Getting every
             // diagnostic binds all the method bodies again, so it's only done when the analysis found code that

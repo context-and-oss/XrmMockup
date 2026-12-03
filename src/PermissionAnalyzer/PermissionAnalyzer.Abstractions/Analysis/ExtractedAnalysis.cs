@@ -26,7 +26,7 @@ internal sealed record ExtractedAnalysis(
     IReadOnlyList<CustomApiDefinition> CustomApis,
     IReadOnlyList<PrivilegeDefinition>? Privileges);
 
-public sealed partial class ManifestBuilder
+public partial class AnalysisBuilder
 {
     internal ExtractedAnalysis Extracted() => new(
         _graph.Nodes.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList(),
@@ -44,9 +44,9 @@ public sealed partial class ManifestBuilder
         _catalogCustomApis.Values.OrderBy(a => a.UniqueName, StringComparer.Ordinal).ToList(),
         _privilegeCatalog?.Values.OrderBy(p => p.Name, StringComparer.Ordinal).ToList());
 
-    internal static ManifestBuilder Restore(string root, ExtractedAnalysis state) => new(root, state);
+    internal static AnalysisBuilder Restore(string root, ExtractedAnalysis state) => new(root, state);
 
-    private ManifestBuilder(string root, ExtractedAnalysis state) : this(root, state.Rules, state.Lookups)
+    private AnalysisBuilder(string root, ExtractedAnalysis state) : this(root, state.Rules, state.Lookups)
     {
         _rules = new RequestRules(state.Rules, state.BuiltInRules);
         foreach (var node in state.Nodes) _graph.Nodes.Add(node.Id, node);

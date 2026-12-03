@@ -1,4 +1,8 @@
+#if NET10_0_OR_GREATER
 using System.Reflection;
+#endif
+using XrmMockup.PermissionAnalyzer.Tool;
+using XrmMockup.PermissionAnalyzer.Tool.Snapshots;
 using XrmMockup.PermissionAnalyzer.Core.Model;
 
 namespace XrmMockup.PermissionAnalyzer;
@@ -6,16 +10,16 @@ namespace XrmMockup.PermissionAnalyzer;
 /// <summary>Reusable static source analysis. Checks do not execute code or prove record-level access.</summary>
 public abstract class PermissionAnalysis
 {
+#if NET10_0_OR_GREATER
     /// <summary>
-    /// Loads source once. Enable XrmMockupEnablePermissionAnalysis in a .NET 10 test project.
+    /// Loads source once in a .NET 10 or later host, using the .NET 10 SDK.
     /// The shared SDK libraries ship inside Core; no tool installation or extra NuGet package is needed.
     /// </summary>
     public static Task<PermissionAnalysis> LoadAsync(string projectOrSolutionPath, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(projectOrSolutionPath)) throw new ArgumentException("A project or solution path is required.", nameof(projectOrSolutionPath));
-        var loader = Type.GetType("DG.Tools.XrmMockup.PermissionAnalysisBootstrap, XrmMockup365", throwOnError: false)
-            ?? Type.GetType("XrmMockup.PermissionAnalyzer.Workspace.PermissionAnalysisLoader, XrmMockup.PermissionAnalyzer.Workspace", throwOnError: false)
-            ?? throw new InvalidOperationException("Enable XrmMockupEnablePermissionAnalysis in a .NET 10 Core test project to load permission analysis. Workspace loading is not supported on .NET Framework.");
+        var loader = Type.GetType("XrmMockup.PermissionAnalyzer.Workspace.PermissionAnalysisLoader, XrmMockup.PermissionAnalyzer.Workspace", throwOnError: false)
+            ?? throw new InvalidOperationException("Reference XrmMockup365 from a .NET 10 or later project to load permission source analysis. No additional package or opt-in setting is required.");
         try
         {
             return (Task<PermissionAnalysis>)loader.GetMethod("LoadAsync", new[] { typeof(string), typeof(CancellationToken) })!
@@ -26,6 +30,18 @@ public abstract class PermissionAnalysis
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
             throw;
         }
+    }
+#endif
+
+    /// <summary>
+    /// Loads a complete CLI extraction snapshot on every supported host framework.
+    /// Does not load Roslyn, resolve projects, or read analyzed source. JSON reports are not snapshots.
+    /// </summary>
+    public static PermissionAnalysis LoadSnapshot(string snapshotPath)
+    {
+        if (string.IsNullOrWhiteSpace(snapshotPath)) throw new ArgumentException("A snapshot path is required.", nameof(snapshotPath));
+        try { return new SnapshotPermissionAnalysis(AnalysisSnapshot.Read(snapshotPath)); }
+        catch (ToolException ex) { throw new InvalidDataException(ex.Message, ex); }
     }
 
     /// <summary>Builds a fresh manifest against the current mockup metadata, reusing the loaded source graph.</summary>

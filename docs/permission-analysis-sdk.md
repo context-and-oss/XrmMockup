@@ -1,35 +1,58 @@
 # Static permission checks in XrmMockup tests
 
-Checks read source and compare required privileges with the mockup's current roles.
+Checks analyze source or replay a saved extraction snapshot, then compare required
+privileges with the mockup's current roles.
 They **do not execute business logic, mutate state or prove record-level access**.
 Any granted depth counts; ownership, sharing and field-level security are not proved.
 See [the design](design/permission-analyzer.md) for architecture and analysis boundaries.
 
 ## Setup
 
-Reference the existing `XrmMockup365` package and opt in from the .NET 10 test project:
+Reference `XrmMockup365`. There are two ways to obtain a reusable `PermissionAnalysis`:
 
-```xml
-<PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
-  <XrmMockupEnablePermissionAnalysis>true</XrmMockupEnablePermissionAnalysis>
-</PropertyGroup>
+| Input | Test host | Compiler/CLI needed while running tests? |
+| --- | --- | --- |
+| `PermissionAnalysis.LoadSnapshot(path)` | .NET Framework 4.6.2, 4.8, or .NET 10+ | No |
+| `await PermissionAnalysis.LoadAsync(projectOrSolutionPath)` | .NET 10+ | .NET 10 SDK on `PATH`; no CLI installation |
+
+No opt-in property, extra NuGet package, or special source import is required. NuGet
+includes the shared SDK library as a `lib` asset on all engine frameworks. Repository
+source tests reference Abstractions directly on all targets and Workspace on .NET 10,
+because the internal project references are private to the owning NuGet package.
+Source-analysis libraries are normal `lib/net10.0` assets, with dependencies resolved
+by NuGet. The Workspace assembly is loaded on demand in the default load context.
+Snapshot replay uses the SDK-free shared library and never loads Roslyn, resolves projects, invokes the
+CLI, or reads the original source files.
+
+### Generate a snapshot, then run tests on any supported framework
+
+Run the .NET 10 CLI as a separate build/preparation step, on the same machine or in CI:
+
+```bash
+xrmmockup-permissions --solution path/to/Plugins.csproj --metadata path/to/Metadata \
+  --no-roles --save-snapshot permissions.snapshot.json
 ```
 
-No extra NuGet package or dotnet tool is needed. Contracts/check APIs are available on
-.NET Framework 4.6.2 and 4.8, but source loading requires the .NET 10 SDK on `PATH`.
-The opt-in payload loads Roslyn/MSBuild in an isolated context; ordinary consumers do
-not copy or load it. Project-reference tests must pass the property to their Core reference.
+This is a complete extracted graph, not a filtered permission report. Add the resulting
+file to the test output (or download a trusted build artifact before running tests):
 
-Restore/build trusted analyzed projects first. MSBuild design-time loading can execute
-project tasks and generators; do not analyze untrusted projects in a job with secrets.
-Load once in the fixture and reuse the source graph:
+```xml
+<ItemGroup>
+  <Content Include="permissions.snapshot.json" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+```
+
+Load it once in the fixture, including in a .NET Framework test process:
 
 ```csharp
+using System;
+using System.IO;
 using DG.Tools.XrmMockup;
 using XrmMockup.PermissionAnalyzer;
 using XrmPluginCore.Enums;
 
-fixture.PermissionAnalysis = await PermissionAnalysis.LoadAsync(projectOrSolutionPath);
+fixture.PermissionAnalysis = PermissionAnalysis.LoadSnapshot(
+    Path.Combine(AppContext.BaseDirectory, "permissions.snapshot.json"));
 
 crm.CheckPermissions(
     fixture.PermissionAnalysis,
@@ -38,10 +61,38 @@ crm.CheckPermissions(
     .ThrowIfFailed();
 ```
 
+Snapshot roles are never substituted for current mockup roles or user/team assignments.
+Source facts, request rules, and the lookup catalog used during extraction stay frozen;
+check-time plugin/workflow registrations and roles come from the mockup. Regenerate the
+snapshot when code or extraction metadata changes. Snapshot loading does not validate
+that today's source matches the stored provenance hashes. Unsupported schema versions,
+malformed snapshots, and ordinary JSON reports are rejected. Source diagnostics and
+analysis incompleteness remain strict failures during permission checks.
+
+The repository's `tests/PermissionSnapshot` build node generates one snapshot from the
+checked-in plugin sources and metadata, then both `net48` and `net10.0` engine tests use
+it. This is offline test preparation, not live metadata regeneration.
+
+### Analyze source directly in .NET 10+
+
+```csharp
+fixture.PermissionAnalysis = await PermissionAnalysis.LoadAsync(projectOrSolutionPath);
+```
+
 The loader uses `appsettings.json` beside the analyzed project/solution for rules,
 metadata, exclusions, explicit entries and plugin projects, and loads project references.
 The workspace is disposed after extraction. Source graphs are reused/re-extracted when
 check-time lookup metadata changes; reload the analysis when source changes.
+
+A .NET 10 host can analyze .NET Framework plugin projects: the framework of the analyzed
+code does not have to match the analyzer host. Installing the SDK does not enable source
+loading inside a .NET Framework test process: `LoadAsync` is compiled only into the
+.NET 10+ library and is unavailable to Framework consumers. Use snapshot loading there instead.
+
+The SDK uses normal .NET assembly loading and NuGet dependency resolution, including
+Roslyn/MSBuild. Restore/build only trusted projects: MSBuild design-time loading can
+execute tasks and generators.
+
 For local package previews use `scripts/Pack-Local.ps1` after a solution build.
 
 ## Scope and roles
