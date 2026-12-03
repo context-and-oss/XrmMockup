@@ -26,7 +26,7 @@ internal sealed record ExtractedAnalysis(
     IReadOnlyList<CustomApiDefinition> CustomApis,
     IReadOnlyList<PrivilegeDefinition>? Privileges);
 
-public partial class AnalysisBuilder
+public sealed partial class AnalysisBuilder
 {
     internal ExtractedAnalysis Extracted() => new(
         _graph.Nodes.Values.OrderBy(n => n.Id, StringComparer.Ordinal).ToList(),

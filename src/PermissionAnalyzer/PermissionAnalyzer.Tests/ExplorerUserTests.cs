@@ -229,7 +229,7 @@ public class ExplorerUserTests
     {
         var path = Path.GetTempFileName();
         try {
-            var artifact = AnalysisSnapshot.Create(Builder(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [Reader, Writer], "test", "/missing");
+            var artifact = AnalysisSnapshot.Create(Builder().Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [Reader, Writer], "test", "/missing");
             await artifact.SaveAsync(path, CancellationToken.None);
             var snapshot = AnalysisSnapshot.Read(path);
             var roles = snapshot.RoleDefinitions()!;

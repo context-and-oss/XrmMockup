@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tests" />
     <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Tool" />
+    <InternalsVisibleTo Include="XrmMockup.PermissionAnalyzer.Workspace" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PermissionAnalyzer.Engine\PermissionAnalyzer.Engine.csproj" />

@@ -73,7 +73,7 @@ internal static class AnalysisRunner
             else
             {
                 var capture = await SourceCapture.LoadAsync(settings!, configuration.Permissions, loggerFactory, cancellationToken);
-                builder = capture.Builder;
+                builder = capture.Builder.ToAnalysis();
                 columns = capture.Columns;
                 incomplete = capture.Diagnostics;
                 var projects = capture.Projects;

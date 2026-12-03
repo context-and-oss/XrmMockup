@@ -15,25 +15,25 @@ namespace XrmMockup.PermissionAnalyzer.Core.Analysis;
 /// <param name="lookups">
 /// The lookup columns in the metadata, which give the tables a lookup can refer to when the code doesn't say.
 /// </param>
-public partial class AnalysisBuilder(string rootDirectory, IEnumerable<RequestRule>? rules = null, IEnumerable<LookupColumn>? lookups = null)
+public sealed partial class AnalysisBuilder(string rootDirectory, IEnumerable<RequestRule>? rules = null, IEnumerable<LookupColumn>? lookups = null)
 {
     /// <summary>Evaluate extracted facts with current mockup registration and role metadata.</summary>
-    public virtual AnalysisBuilder WithMetadata(PermissionMetadata metadata)
+    public AnalysisBuilder WithMetadata(PermissionMetadata metadata)
     {
         if (metadata is null) throw new ArgumentNullException(nameof(metadata));
-        return new AnalysisBuilder(this, this, metadata);
+        return WithMetadata(metadata, this);
     }
 
     internal static string LookupKey(IEnumerable<LookupColumn> columns) => string.Join("\n", columns
         .Select(c => c.Table.ToLowerInvariant() + ":" + c.Column.ToLowerInvariant() + ":" + string.Join(",", c.Targets.Select(t => t.ToLowerInvariant()).OrderBy(t => t, StringComparer.Ordinal)))
         .Distinct().OrderBy(c => c, StringComparer.Ordinal));
-    internal readonly string _lookupKey = LookupKey(lookups ?? []);
-    internal readonly IReadOnlyList<RequestRule>? _customRules = rules?.ToList();
 
-    internal readonly string _rootDirectory = rootDirectory;
-    internal AnalysisBuilder(AnalysisBuilder source, AnalysisBuilder graphSource, PermissionMetadata metadata) : this(source._rootDirectory, source._customRules, metadata.Lookups)
+    private readonly string _rootDirectory = rootDirectory;
+    private AnalysisBuilder(AnalysisBuilder source, AnalysisBuilder graphSource, PermissionMetadata metadata) : this(source._rootDirectory, source._rules.CustomDefinitions, metadata.Lookups)
     {
-        _graph = graphSource._graph; _rules = source._rules;
+        _graph = graphSource._graph;
+        _graphShared = graphSource._graphShared = true;
+        _rules = new RequestRules(source._rules.CustomDefinitions, source._rules.BuiltInDefinitions);
         _lookups = new LookupColumns(metadata.Lookups);
         _privilegeCatalog = source._privilegeCatalog is null ? null : new Dictionary<string, PrivilegeDefinition>(source._privilegeCatalog, StringComparer.OrdinalIgnoreCase);
         foreach (var pair in graphSource._entries) _entries.Add(pair.Key, pair.Value);
@@ -49,20 +49,20 @@ public partial class AnalysisBuilder(string rootDirectory, IEnumerable<RequestRu
 
     private const string InjectedAssumption = "service is injected";
 
-    internal readonly RequestRules _rules = new(rules);
-    internal readonly LookupColumns _lookups = new(lookups);
-    internal readonly CallGraph _graph = new();
-    internal readonly Dictionary<string, EntryCandidate> _entries = new(StringComparer.Ordinal);
-    internal readonly Dictionary<string, PluginClass> _plugins = new(StringComparer.Ordinal);
+    private readonly RequestRules _rules = new(rules);
+    private readonly LookupColumns _lookups = new(lookups);
+    private CallGraph _graph = new();
+    private readonly Dictionary<string, EntryCandidate> _entries = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PluginClass> _plugins = new(StringComparer.Ordinal);
     private readonly List<PluginStepRegistration> _steps = [];
     private readonly List<WorkflowRegistration> _workflows = [];
     private readonly List<string> _entryMethods = [];
     private readonly Dictionary<string, UserOperation> _operations = new(StringComparer.Ordinal);
 
     // What only plugin code from other solutions has, which runs in cascades but isn't reported on its own
-    internal readonly HashSet<string> _cascadeOnlyEntries = new(StringComparer.Ordinal);
-    internal readonly HashSet<string> _cascadeOnlyPlugins = new(StringComparer.Ordinal);
-    internal readonly HashSet<string> _reportedNodes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _cascadeOnlyEntries = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _cascadeOnlyPlugins = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _reportedNodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CustomApiDefinition> _catalogCustomApis = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, PrivilegeDefinition>? _privilegeCatalog;
 
@@ -181,7 +181,7 @@ public partial class AnalysisBuilder(string rootDirectory, IEnumerable<RequestRu
         return unprefixed;
     }
 
-    internal void AddEntry(EntryCandidate entry)
+    private void AddEntry(EntryCandidate entry)
     {
         if (!_entries.TryGetValue(entry.Id, out var existing))
         {
@@ -299,7 +299,7 @@ public partial class AnalysisBuilder(string rootDirectory, IEnumerable<RequestRu
 
     private bool IsCascadeOnly(PluginClass plugin) => _cascadeOnlyPlugins.Contains(Key(plugin));
 
-    internal static string Key(PluginClass plugin) => plugin.Type + "\n" + plugin.Assembly;
+    private static string Key(PluginClass plugin) => plugin.Type + "\n" + plugin.Assembly;
 
     /// <summary>
     /// A table or user id from the metadata, lowercased; <c>null</c> when it isn't set.

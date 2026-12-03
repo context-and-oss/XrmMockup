@@ -30,6 +30,23 @@ with NuGet resolving their dependencies and normal on-demand assembly loading;
 neither dotnet tool is bundled into Core. Snapshot loading and replay are available on
 all engine frameworks and do not need source-analysis libraries.
 
+Core's `ManifestBuilder` is a source/extraction facade composed around Engine's sealed
+`AnalysisBuilder`, not a subclass. It retains the source-add, metadata/setup and build
+helpers. Engine state is private: extraction uses detached rule/lookup helpers and
+transfers completed summaries and discovery facts through controlled internal ingestion.
+Engine owns graph merging, entry/plugin discovery bookkeeping, and reported/cascade-only
+sets. Snapshot creation consumes the extracted graph, not the Roslyn facade; the snapshot
+schema remains version 1.
+
+Lookup-dependent graphs are re-extracted once per lookup catalog and reused until a
+successful source addition invalidates that cache. Metadata copies share read-only graphs
+but receive fresh evaluation/setup state. Graph copy-on-write happens only when source
+is added after sharing: ingestion can merge existing nodes and change graph containers,
+so it detaches those containers to preserve earlier metadata copies. Build and metadata
+copying do not clone the graph; unchanged type summaries and extracted facts stay shared.
+Check-time registrations/workflows and loaded catalog/setup metadata retain their existing
+replacement/copy semantics; role coverage is never cached.
+
 Pipeline: load compilations → discover entry points → extract method summaries →
 evaluate reachable calls and plugin/workflow triggers → build manifest → check roles.
 Source graphs can be reused; SDK metadata, roles and assignments are read at check time.

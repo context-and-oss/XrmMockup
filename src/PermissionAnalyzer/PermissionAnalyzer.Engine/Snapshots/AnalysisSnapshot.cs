@@ -29,10 +29,10 @@ internal sealed record AnalysisSnapshot(
     internal const int CurrentSchemaVersion = 1;
     private const string SnapshotKind = "xrmmockup-permissions-snapshot";
 
-    internal static AnalysisSnapshot Create(AnalysisBuilder builder, AnalysisProvenance inputs,
+    internal static AnalysisSnapshot Create(ExtractedAnalysis graph, AnalysisProvenance inputs,
         IReadOnlyList<UnresolvedOperation> diagnostics, IReadOnlyList<RoleDefinition>? roles,
         string version, string sourceRoot, IReadOnlyList<TableColumnCatalog>? columnCatalog = null) => new(SnapshotKind, CurrentSchemaVersion, version, sourceRoot,
-            inputs, builder.Extracted(), diagnostics.OrderBy(d => d.Source.Location)
+            inputs, graph, diagnostics.OrderBy(d => d.Source.Location)
                 .ThenBy(d => d.Operation, StringComparer.Ordinal).ThenBy(d => d.Reason, StringComparer.Ordinal).ToList(),
             roles?.OrderBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.RoleId)
                 .Select(SnapshotRole.Of).ToList(),

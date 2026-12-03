@@ -15,7 +15,7 @@ internal sealed record SourceCapture(ManifestBuilder Builder, IReadOnlyList<Unre
 {
     internal AnalysisSnapshot Snapshot(AnalysisSettings settings, PermissionsConfiguration permissions,
         IReadOnlyList<RoleDefinition>? roles, string version, string sourceRoot) =>
-        AnalysisSnapshot.Create(Builder, AnalysisProvenanceCapture.Create(settings, permissions, Projects, noRoles: true),
+        AnalysisSnapshot.Create(Builder.Extracted(), AnalysisProvenanceCapture.Create(settings, permissions, Projects, noRoles: true),
             Diagnostics, roles, version, sourceRoot, Columns);
 
     internal static async Task<SourceCapture> LoadAsync(AnalysisSettings settings, PermissionsConfiguration permissions,
@@ -45,7 +45,7 @@ internal sealed record SourceCapture(ManifestBuilder Builder, IReadOnlyList<Unre
     /// <summary>
     /// The plugin steps, and the workflows and the privilege catalog of the metadata folder.
     /// </summary>
-    private static void AddMetadata(AnalysisBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
+    private static void AddMetadata(ManifestBuilder builder, string metadataDirectory, IReadOnlyList<PluginStepRegistration> steps, ILogger logger)
     {
         builder.AddPluginSteps(steps);
 

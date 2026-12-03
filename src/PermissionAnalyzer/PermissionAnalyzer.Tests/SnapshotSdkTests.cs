@@ -81,7 +81,7 @@ public sealed class SnapshotSdkTests
         var path = Path.GetTempFileName();
         try
         {
-            var snapshot = AnalysisSnapshot.Create(builder,
+            var snapshot = AnalysisSnapshot.Create(builder.Extracted(),
                 new AnalysisProvenance("Plugin.csproj", Array.Empty<LoadedProject>(), [], "hash", []),
                 diagnostics ?? [], null, "test", "/source/no-longer-present");
             await snapshot.SaveAsync(path, CancellationToken.None);

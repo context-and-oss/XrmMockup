@@ -184,7 +184,7 @@ public class WebTests
     {
         var diagnostic = new UnresolvedOperation("Build", [], "Incomplete input", RunsAs.Caller,
             new RequirementSource(new SourceLocation("Project.csproj", 1, 1), ["Build"]));
-        var snapshot = AnalysisSnapshot.Create(Builder(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []),
+        var snapshot = AnalysisSnapshot.Create(Builder().Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []),
             [diagnostic], [Reader, Writer], "test", "missing-source");
         var directory = Directory.CreateTempSubdirectory("permissions-web-");
         try

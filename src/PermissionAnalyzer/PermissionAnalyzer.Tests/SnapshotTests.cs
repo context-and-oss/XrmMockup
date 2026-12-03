@@ -66,7 +66,7 @@ public class SnapshotTests
     }
 
     private static AnalysisSnapshot Snapshot(ManifestBuilder builder, IReadOnlyList<UnresolvedOperation>? diagnostics = null) =>
-        AnalysisSnapshot.Create(builder, new AnalysisProvenance("App.csproj", [], [], "config-hash", []), diagnostics ?? [], [Role], "test", "src/App/");
+        AnalysisSnapshot.Create(builder.Extracted(), new AnalysisProvenance("App.csproj", [], [], "config-hash", []), diagnostics ?? [], [Role], "test", "src/App/");
 
     private static string Json(Manifest manifest, bool coverage = false)
     {

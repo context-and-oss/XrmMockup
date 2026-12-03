@@ -36,7 +36,7 @@ public class ColumnCatalogTests
     }
 
     private static AnalysisSnapshot Snapshot(IReadOnlyList<TableColumnCatalog>? columns = null) => AnalysisSnapshot.Create(
-        new ManifestBuilder("/missing/source"), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [],
+        new ManifestBuilder("/missing/source").Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [],
         "test", "missing/source", columns);
 
     [Fact]
@@ -151,7 +151,7 @@ public class ColumnCatalogTests
         try
         {
             var source = new ManifestBuilder("/missing/source", lookups: [new LookupColumn("account", "oldlookup", ["contact"])]);
-            var artifact = AnalysisSnapshot.Create(source, new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [], "test", "missing",
+            var artifact = AnalysisSnapshot.Create(source.Extracted(), new AnalysisProvenance("Missing.csproj", [], [], "hash", []), [], [], "test", "missing",
                 [new("account", "Old account", [new("oldlookup", null)]), new("contact", null, [new("fullname", null)])]);
             var path = Path.Combine(directory.FullName, "snapshot.json"); await artifact.SaveAsync(path, CancellationToken.None);
             var loaded = AnalysisSnapshot.Read(path);
