@@ -1,6 +1,7 @@
 <!-- BEGIN GENERATED RELEASE NOTES -->
 ### Unreleased
 * Add: Cross-framework permission snapshot replay (#395)
+* Add: Add explicit online Dataverse connection settings and tenant ID options (#396)
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.21.3 - 3 December 2026
