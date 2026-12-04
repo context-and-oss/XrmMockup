@@ -73,6 +73,13 @@ internal static class CliOptions
         public static readonly string[] AllowedValues = ["browser", "devicecode", "azcli"];
     }
 
+    internal static class TenantId
+    {
+        public const string Primary = "--tenant-id";
+        public const string ConfigurationKey = "DataverseTenantId";
+        public const string Description = "Microsoft Entra tenant ID used to authenticate with Dataverse";
+    }
+
     internal static class DataverseUrl
     {
         public const string Primary = "--dataverse-url";

@@ -34,6 +34,7 @@ internal sealed class AnalysisOptions
     private readonly Option<string> _callerUser = new(CliOptions.CallerUser.Primary) { Description = CliOptions.CallerUser.Description };
     private readonly Option<string> _dataverseUrl = new(CliOptions.DataverseUrl.Primary, CliOptions.DataverseUrl.Alias) { Description = CliOptions.DataverseUrl.Description };
     private readonly Option<string> _credentialType = new(CliOptions.CredentialType.Primary, CliOptions.CredentialType.Alias) { Description = CliOptions.CredentialType.Description };
+    private readonly Option<string> _tenantId = new(CliOptions.TenantId.Primary) { Description = CliOptions.TenantId.Description, Arity = ArgumentArity.ExactlyOne };
     private readonly Option<bool> _strict = new(CliOptions.Strict.Primary) { Description = CliOptions.Strict.Description };
     private readonly Option<string[]> _table = new(CliOptions.Table.Primary) { Description = CliOptions.Table.Description };
     private readonly Option<string[]> _privilege = new(CliOptions.Privilege.Primary) { Description = CliOptions.Privilege.Description };
@@ -67,7 +68,7 @@ internal sealed class AnalysisOptions
     /// </summary>
     public void AddTo(Command command)
     {
-        foreach (var option in new Option[] { _explore, _port, _solution, _snapshot, _saveSnapshot, _metadata, _exclude, _pluginSolution, _config, _format, _output, _detail, _table, _privilege, _runsAs, _basis, _plugin, _customApi, _function, _entry, _operation, _attributes, _role, _callerRole, _user, _callerUser, _dataverseUrl, _credentialType, _noRoles, _failOnMissing, _strict })
+        foreach (var option in new Option[] { _explore, _port, _solution, _snapshot, _saveSnapshot, _metadata, _exclude, _pluginSolution, _config, _format, _output, _detail, _table, _privilege, _runsAs, _basis, _plugin, _customApi, _function, _entry, _operation, _attributes, _role, _callerRole, _user, _callerUser, _dataverseUrl, _credentialType, _tenantId, _noRoles, _failOnMissing, _strict })
         {
             command.Options.Add(option);
         }
@@ -134,7 +135,7 @@ internal sealed class AnalysisOptions
                 if (result.GetResult(option) is not null && string.IsNullOrWhiteSpace(result.GetValue(option)))
                     result.AddError($"{option.Name} needs a UPN or email.");
             if (!result.GetValue(_explore) && result.GetResult(_user) is null && result.GetResult(_callerUser) is null &&
-                new Option[] { _dataverseUrl, _credentialType }.FirstOrDefault(o => result.GetResult(o) is not null) is { } connectionOption)
+                new Option[] { _dataverseUrl, _credentialType, _tenantId }.FirstOrDefault(o => result.GetResult(o) is not null) is { } connectionOption)
                 result.AddError($"{connectionOption.Name} needs {CliOptions.User.Primary} or {CliOptions.CallerUser.Primary}.");
 
             foreach (var name in Values(result.GetValue(_runsAs)).Where(n => ParseRunsAs(n) is null))
@@ -204,7 +205,8 @@ internal sealed class AnalysisOptions
             parseResult.GetValue(_saveSnapshot),
             parseResult.GetValue(_explore),
             parseResult.GetResult(_port) is null ? 8765 : parseResult.GetValue(_port),
-            captureOnly);
+            captureOnly,
+            parseResult.GetValue(_tenantId));
     }
 
     /// <summary>
@@ -249,7 +251,8 @@ internal sealed record AnalysisRequest(
     string? SaveSnapshot = null,
     bool Web = false,
     int Port = 8765,
-    bool CaptureOnly = false)
+    bool CaptureOnly = false,
+    string? TenantId = null)
 {
     // Capture is analysis-first. Configured coverage must not require --no-roles just to save a graph.
     // Explicit coverage/failure options still opt in, including configured roles with --strict.

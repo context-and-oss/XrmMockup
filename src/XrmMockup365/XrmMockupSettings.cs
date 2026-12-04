@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using Microsoft.Xrm.Sdk.Organization;
 using System.Reflection;
 #if DATAVERSE_SERVICE_CLIENT
+using Azure.Core;
+using Azure.Identity;
+using DataverseConnection;
 using DG.Tools.XrmMockup.Online;
 #endif
 
@@ -55,8 +58,8 @@ namespace DG.Tools.XrmMockup
 #if DATAVERSE_SERVICE_CLIENT
         /// <summary>
         /// Settings for connecting to an online Dataverse environment for live debugging.
-        /// Uses Azure DefaultAzureCredential for authentication (supports managed identity,
-        /// Visual Studio credentials, Azure CLI, etc.).
+        /// Connection and authentication settings are supplied explicitly through Env;
+        /// no appsettings.json or IConfiguration is loaded. Defaults to interactive browser sign-in.
         /// </summary>
         public Env? OnlineEnvironment { get; set; }
 
@@ -149,15 +152,60 @@ namespace DG.Tools.XrmMockup
 
 #if DATAVERSE_SERVICE_CLIENT
     /// <summary>
-    /// Settings for connecting to an online Dataverse environment.
+    /// Explicit settings for connecting to an online Dataverse environment (.NET 10 only).
+    /// No configuration files or IConfiguration are loaded. Unset options retain
+    /// DataverseConnection's defaults, including interactive browser authentication.
     /// </summary>
     public struct Env
     {
         /// <summary>
-        /// URL of the Dataverse environment (e.g., https://org.crm.dynamics.com).
-        /// Uses Azure DefaultAzureCredential for authentication.
+        /// Required URL of the Dataverse environment (e.g., https://org.crm.dynamics.com).
         /// </summary>
         public string Url;
+
+        /// <summary>
+        /// Optional target Microsoft Entra tenant for browser, device-code, or Azure CLI authentication.
+        /// Overrides the tenant in credential-specific options; ignored for a custom TokenCredential or broker.
+        /// </summary>
+        public string TenantId;
+
+        /// <summary>
+        /// Optional credential selection. When unset, defaults to InteractiveBrowserCredential.
+        /// Ignored when TokenCredential is provided.
+        /// </summary>
+        public DataverseCredentialType? CredentialType;
+
+        /// <summary>
+        /// Optional custom Azure credential, such as DefaultAzureCredential or ClientSecretCredential.
+        /// Takes precedence over CredentialType, TenantId, and credential-specific options.
+        /// Configure the tenant on the supplied credential itself.
+        /// </summary>
+        public TokenCredential TokenCredential;
+
+        /// <summary>
+        /// Optional Azure CLI credential options, used when CredentialType is AzureCliCredential.
+        /// </summary>
+        public AzureCliCredentialOptions AzureCliCredentialOptions;
+
+        /// <summary>
+        /// Optional device-code credential options, used when CredentialType is DeviceCodeCredential.
+        /// </summary>
+        public DeviceCodeCredentialOptions DeviceCodeCredentialOptions;
+
+        /// <summary>
+        /// Optional browser credential options, used with the default or InteractiveBrowserCredential selection.
+        /// </summary>
+        public InteractiveBrowserCredentialOptions InteractiveBrowserCredentialOptions;
+
+        /// <summary>
+        /// Absolute Unix-domain socket path, required when CredentialType is Broker.
+        /// </summary>
+        public string TokenBrokerSocket;
+
+        /// <summary>
+        /// Optional broker transport timeout and response-size limits, used when CredentialType is Broker.
+        /// </summary>
+        public BrokerTokenCredentialOptions BrokerTokenCredentialOptions;
     }
 #endif
 }

@@ -30,6 +30,66 @@ for plugins compiled against .NET Framework 4.6.2.
 Permission SDK tests can load a CLI-generated snapshot on every supported framework;
 direct source analysis runs in .NET 10+. See [SDK setup](docs/permission-analysis-sdk.md).
 
+## Online data (.NET 10)
+
+Configure live Dataverse data access explicitly through `XrmMockupSettings.OnlineEnvironment`.
+The online connection does **not** load `appsettings.json`, register `IConfiguration`, or read
+`DataverseUrl`, `DataverseTenantId`, or `DataverseCredentialType` configuration keys.
+Test projects do not need a configuration file.
+
+```csharp
+using DataverseConnection;
+using DG.Tools.XrmMockup;
+
+var settings = new XrmMockupSettings
+{
+    MetadataDirectoryPath = "./Metadata",
+    OnlineEnvironment = new Env
+    {
+        Url = "https://your-org.crm4.dynamics.com",
+        TenantId = "00000000-0000-0000-0000-000000000001",
+        CredentialType = DataverseCredentialType.DeviceCodeCredential
+    }
+};
+
+var mockup = XrmMockup365.GetInstance(settings);
+```
+
+`Env` exposes all current DataverseConnection options directly:
+
+| Setting | Purpose |
+|---------|---------|
+| `Url` | Required Dataverse environment URL. Existing URL-only initializers remain supported. |
+| `TenantId` | Optional target tenant for browser, device-code, or Azure CLI authentication. Overrides the tenant in credential-specific options. |
+| `CredentialType` | Optional `DataverseCredentialType`: `InteractiveBrowserCredential`, `DeviceCodeCredential`, `AzureCliCredential`, or `Broker`. Unset means the library default: interactive browser sign-in. |
+| `TokenCredential` | Explicit Azure `TokenCredential`. Overrides credential selection and credential-specific options; configure its tenant on the credential itself. |
+| `AzureCliCredentialOptions` | Azure Identity options for Azure CLI authentication. |
+| `DeviceCodeCredentialOptions` | Azure Identity options for device-code authentication, such as a device-code callback. |
+| `InteractiveBrowserCredentialOptions` | Azure Identity options for browser authentication, such as a redirect URI. |
+| `TokenBrokerSocket` | Absolute Unix-domain socket path; required for broker authentication. |
+| `BrokerTokenCredentialOptions` | Broker transport timeout and response-size limits. |
+
+To opt into another Azure Identity credential chain or service-principal authentication, supply
+the credential explicitly. For example:
+
+```csharp
+OnlineEnvironment = new Env
+{
+    Url = "https://your-org.crm4.dynamics.com",
+    TokenCredential = new Azure.Identity.DefaultAzureCredential()
+}
+```
+
+A supplied credential may use its own environment-based settings; XrmMockup does not load
+configuration for it. `TenantId` is not applied to a custom credential or broker authentication.
+Unset credential options retain the connection library's defaults. Connection and credential
+validation remain owned by DataverseConnection/Azure Identity, except that XrmMockup requires a URL.
+
+The connection is initialized when the metadata cache is first built for the settings instance.
+Use a new `XrmMockupSettings` instance when changing connection settings; modifying an already-used
+settings instance does not rebuild its cached connection. Ordinary offline tests should leave
+`OnlineEnvironment` unset.
+
 ## Releasing
 
 Maintainers: see [RELEASE.md](RELEASE.md) for PR labels, repository setup, and independent product releases.

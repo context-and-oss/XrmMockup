@@ -42,10 +42,11 @@ passes any CLI override straight back to the library.
 | Setting | Legacy key | Default | Description |
 |---------|------------|---------|-------------|
 | `DataverseUrl` | `DATAVERSE_URL` | required | Your Dataverse environment URL (e.g., `https://your-org.crm4.dynamics.com`) |
+| `DataverseTenantId` | — | Credential default | Target Microsoft Entra tenant ID for browser, device-code, or Azure CLI authentication |
 | `DataverseCredentialType` | `DATAVERSE_CREDENTIAL_TYPE` | `browser` | Azure credential used to authenticate (see below) |
 
-Both keys can be set in `appsettings.json`, as environment variables, or on the command line
-(`--dataverse-url` / `--credential-type`). The legacy uppercase keys are still honoured, but the
+These keys can be set in `appsettings.json`, as environment variables, or on the command line
+(`--dataverse-url` / `--tenant-id` / `--credential-type`). The legacy uppercase keys are still honoured, but the
 PascalCase names are preferred.
 
 ### Credential types
@@ -57,6 +58,15 @@ PascalCase names are preferred.
 | `azcli` | `AzureCliCredential` | Reuses an existing `az login` session — useful for CI/CD and scripted runs |
 
 Values are case-insensitive. An unknown value fails at parse time and lists the valid ones.
+
+To target a specific Microsoft Entra tenant, pass `--tenant-id <tenant-id>` or set
+`DataverseTenantId` in the root configuration or environment. CLI values take precedence
+over configuration files and environment variables. Omit it to retain the credential's
+default tenant behavior. For example:
+
+```bash
+xrmmockup-metadata --dataverse-url "https://your-org.crm4.dynamics.com" --tenant-id "00000000-0000-0000-0000-000000000000" --credential-type devicecode
+```
 
 ## Configuration
 
@@ -92,7 +102,7 @@ Create an `appsettings.json` file in your working directory:
 | `AllSecurityRoles` | bool | `false` | Include all security roles regardless of other filtering |
 | `PrettyPrint` | bool | `false` | Format XML output for readability (increases file size) |
 
-`DataverseUrl` and `DataverseCredentialType` sit at the root of the file, not under `XrmMockup:Metadata`,
+`DataverseUrl`, `DataverseTenantId`, and `DataverseCredentialType` sit at the root of the file, not under `XrmMockup:Metadata`,
 because they are read by DataverseConnection rather than by this tool.
 
 ### Environment-Specific Configuration
@@ -123,6 +133,7 @@ Options:
   -u, --dataverse-url <url>  Dataverse environment URL
   -t, --credential-type <browser|devicecode|azcli>
                              Azure credential used to authenticate (default: browser)
+  --tenant-id <tenant-id>     Target Microsoft Entra tenant ID (optional)
   --help                     Show help information
   --version                  Show version information
 ```

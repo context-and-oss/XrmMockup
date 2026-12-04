@@ -274,7 +274,7 @@ namespace DG.Tools.XrmMockup
             if (settings.OnlineEnvironment.HasValue)
             {
                 var env = settings.OnlineEnvironment.Value;
-                return new OnlineDataService(env.Url);
+                return new OnlineDataService(env);
             }
 #endif
             return null;
