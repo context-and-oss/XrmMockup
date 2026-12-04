@@ -55,6 +55,7 @@ internal static class DataverseRoleLookup
         var overrides = new Dictionary<string, string?>();
         if (request.DataverseUrl is not null) overrides["DataverseUrl"] = request.DataverseUrl;
         if (request.CredentialType is not null) overrides["DataverseCredentialType"] = request.CredentialType;
+        if (!string.IsNullOrWhiteSpace(request.TenantId)) overrides["DataverseTenantId"] = request.TenantId;
         var builder = new ConfigurationBuilder();
         if (configuration.ConnectionConfiguration is { } settings) builder.AddConfiguration(settings);
         return builder.AddInMemoryCollection(overrides).Build();

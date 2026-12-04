@@ -140,6 +140,12 @@ internal static class CliOptions
         public const string Description = "Dataverse environment URL; overrides DataverseUrl in configuration";
     }
 
+    internal static class TenantId
+    {
+        public const string Primary = "--tenant-id";
+        public const string Description = "Microsoft Entra tenant ID; overrides DataverseTenantId in configuration";
+    }
+
     internal static class CredentialType
     {
         public const string Primary = "--credential-type";

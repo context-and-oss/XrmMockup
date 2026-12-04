@@ -210,6 +210,8 @@ public class UserRoleTests
     [InlineData("--caller-user jane --no-roles")]
     [InlineData("--dataverse-url https://org.crm.dynamics.com")]
     [InlineData("--credential-type azcli")]
+    [InlineData("--tenant-id tenant")]
+    [InlineData("--user jane --tenant-id")]
     [InlineData("--user jane --credential-type invalid")]
     public void InvalidOptionsFail(string args)
     {
@@ -224,13 +226,14 @@ public class UserRoleTests
         var command = new RootCommand();
         var options = new AnalysisOptions();
         options.AddTo(command);
-        var parse = command.Parse("--user jane --caller-user john -u https://org.crm.dynamics.com -t azcli");
+        var parse = command.Parse("--user jane --caller-user john -u https://org.crm.dynamics.com -t azcli --tenant-id cli-tenant");
         Assert.Empty(parse.Errors);
         var request = options.Read(parse);
         Assert.Equal("jane", request.User);
         Assert.Equal("john", request.CallerUser);
         Assert.Equal("https://org.crm.dynamics.com", request.DataverseUrl);
         Assert.Equal("azcli", request.CredentialType);
+        Assert.Equal("cli-tenant", request.TenantId);
     }
 
     [Fact]
@@ -401,18 +404,21 @@ public class UserRoleTests
         {
             ["DataverseUrl"] = "https://configured.crm.dynamics.com",
             ["DataverseCredentialType"] = "browser",
+            ["DataverseTenantId"] = "configured-tenant",
             ["DATAVERSE_URL"] = "https://legacy.crm.dynamics.com",
             ["DATAVERSE_CREDENTIAL_TYPE"] = "devicecode",
         }).Build();
         var loaded = new LoadedConfiguration(".", new(), null, settings);
         var offline = DataverseRoleLookup.CreateConnectionConfiguration(options.Read(command.Parse([])), loaded);
         Assert.Equal(settings["DataverseUrl"], offline["DataverseUrl"]);
+        Assert.Equal("configured-tenant", offline["DataverseTenantId"]);
         Assert.Equal(settings["DATAVERSE_URL"], offline["DATAVERSE_URL"]);
         Assert.Equal(settings["DATAVERSE_CREDENTIAL_TYPE"], offline["DATAVERSE_CREDENTIAL_TYPE"]);
         var live = DataverseRoleLookup.CreateConnectionConfiguration(options.Read(command.Parse(
-            "--user jane --dataverse-url https://override.crm.dynamics.com --credential-type azcli")), loaded);
+            "--user jane --dataverse-url https://override.crm.dynamics.com --credential-type azcli --tenant-id cli-tenant")), loaded);
         Assert.Equal("https://override.crm.dynamics.com", live["DataverseUrl"]);
         Assert.Equal("azcli", live["DataverseCredentialType"]);
+        Assert.Equal("cli-tenant", live["DataverseTenantId"]);
     }
 
     [Theory]

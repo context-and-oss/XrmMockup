@@ -285,6 +285,25 @@ public class ExplorerUserTests
         finally { (merged as IDisposable)?.Dispose(); (settings as IDisposable)?.Dispose(); }
     }
 
+    [Theory]
+    [InlineData("", "configured-tenant")]
+    [InlineData("--tenant-id cli-tenant", "cli-tenant")]
+    public void ExplorerTenantConfigurationUsesCliPrecedence(string arguments, string expectedTenant)
+    {
+        var root = new RootCommand();
+        var options = new AnalysisOptions();
+        options.AddTo(root);
+        var parsed = root.Parse("--explore --snapshot model.json " + arguments);
+        Assert.Empty(parsed.Errors);
+        var settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["DataverseTenantId"] = "configured-tenant"
+        }).Build();
+        var merged = DataverseRoleLookup.CreateConnectionConfiguration(options.Read(parsed), new LoadedConfiguration(".", new(), null, settings));
+        using var lifetime = merged as IDisposable;
+        Assert.Equal(expectedTenant, merged["DataverseTenantId"]);
+    }
+
     [Fact]
     public void ConnectionOptionsDoNotExposeConfiguredCredentials()
     {
