@@ -33,7 +33,7 @@ plugins, workflows, custom APIs, and security can be tested without a live envir
   packages ship their assemblies, not additional independently released NuGet packages.
 - `src/MetadataSkeleton/`: serialized metadata model shared by the engine and generators.
 - `src/MetadataGen/`:
-  - `MetadataGenerator365/`: legacy .NET Framework generator, still bundled in the core package.
+  - `MetadataGenerator365/`: legacy .NET Framework generator; not included in NuGet packages.
   - `MetadataGenerator.Core/`: modern metadata readers and generation logic.
   - `MetadataGenerator.Context/`: early-bound types used by the modern generator.
   - `MetadataGenerator.Tool/`: CLI, packaged as `XrmMockup.MetadataGenerator`

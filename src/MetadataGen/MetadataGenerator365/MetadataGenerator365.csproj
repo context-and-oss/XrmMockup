@@ -7,7 +7,7 @@
     <DebugType>portable</DebugType>
     <Title>MetadataGenerator365</Title>
     <Description>Tool to generate early-bound .NET classes and enumerations for MS Dynamics 365/CRM server-side coding.</Description>
-    <!-- Legacy exe, included as content in XrmMockup365 package, not a separate NuGet -->
+    <!-- Legacy .NET Framework generator; not included in NuGet packages -->
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
