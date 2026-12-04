@@ -47,9 +47,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Bundle the legacy generator for every supported engine target. -->
-    <Content Include="..\MetadataGen\MetadataGenerator365\bin\$(Configuration)\net462\MetadataGenerator365.exe" Pack="true" PackagePath="content\net462\Metadata;content\net48\Metadata;content\net10.0\Metadata" />
-    <Content Include="..\MetadataGen\MetadataGenerator365\bin\$(Configuration)\net462\MetadataGenerator365.exe.config" Pack="true" PackagePath="content\net462\Metadata;content\net48\Metadata;content\net10.0\Metadata" />
     <Content Include="..\..\files\TypeDeclarations.cs" Pack="true" PackagePath="content\net462\Metadata;content\net48\Metadata;content\net10.0\Metadata" />
   </ItemGroup>
   <ItemGroup>

@@ -23,6 +23,13 @@ using XrmMockup.PermissionAnalyzer.Tool.Output;
 
 namespace XrmMockup.PermissionAnalyzer.Tests;
 
+// These tests host loopback HTTP requests and deliberately block a synchronous SDK
+// lookup. Keep CPU-heavy analyzer collections from starving their worker threads;
+// requests within each test still run concurrently and retain the same timeouts.
+[CollectionDefinition("Explorer users", DisableParallelization = true)]
+public class ExplorerUsersCollection;
+
+[Collection("Explorer users")]
 public class ExplorerUserTests
 {
     private static readonly Guid Alice = Guid.Parse("10000000-0000-0000-0000-000000000001");
