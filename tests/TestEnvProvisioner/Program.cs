@@ -35,11 +35,12 @@ string solutionName = GetArg(args, "--solution") ?? "XrmMockup";
 //   --dump-formula <entitylogicalname>.<attributelogicalname>
 string? dumpTarget = GetArg(args, "--dump-formula");
 
-// Connection overrides, mirroring the metadata generator's --dataverse-url / --credential-type.
+// Connection overrides, mirroring the metadata generator's --dataverse-url / --credential-type / --tenant-id.
 // These are the values accepted by DataverseConnection's DataverseCredentialType setting.
 string[] credentialTypes = ["browser", "devicecode", "azcli"];
 string? dataverseUrlArg = GetArg(args, "--dataverse-url");
 string? credentialTypeArg = GetArg(args, "--credential-type");
+string? tenantIdArg = GetArg(args, "--tenant-id");
 if (credentialTypeArg is not null &&
     !credentialTypes.Contains(credentialTypeArg.Trim(), StringComparer.OrdinalIgnoreCase))
 {
@@ -68,6 +69,9 @@ if (!string.IsNullOrWhiteSpace(dataverseUrlArg))
     cliOverrides["DataverseUrl"] = dataverseUrlArg;
 if (!string.IsNullOrWhiteSpace(credentialTypeArg))
     cliOverrides["DataverseCredentialType"] = credentialTypeArg.Trim();
+
+if (!string.IsNullOrWhiteSpace(tenantIdArg))
+    cliOverrides["DataverseTenantId"] = tenantIdArg;
 
 IConfiguration configuration = new ConfigurationBuilder()
     .SetBasePath(baseDir)

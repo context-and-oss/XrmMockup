@@ -38,6 +38,10 @@ dotnet run --project tests/TestEnvProvisioner -- --config tests/appsettings.json
 dotnet run --project tests/TestEnvProvisioner -- --config tests/appsettings.json --credential-type azcli
 ```
 
+To target a specific Microsoft Entra tenant, use `--tenant-id <tenant-id>` or set
+`DataverseTenantId` in the root configuration or environment. The CLI value overrides
+the configuration file and environment; omitting it retains the credential's default tenant behavior.
+
 Valid values are `browser` (default), `devicecode` and `azcli` — see the
 [DataverseConnection configuration](https://github.com/context-and-oss/DataverseConnection#configuration)
 docs. CLI overrides take precedence over the config file and environment variables.

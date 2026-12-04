@@ -23,7 +23,7 @@ namespace DG.XrmMockupTest.Online
             _fixture = fixture;
         }
 
-        private (XrmMockup365 crm, MockOnlineDataService mockService) CreateMockupWithOnlineService()
+        private (XrmMockup365 crm, MockOnlineDataService mockService) CreateMockupWithOnlineService(Env? onlineEnvironment = null)
         {
             var mockService = new MockOnlineDataService();
             var settings = new XrmMockupSettings
@@ -36,11 +36,21 @@ namespace DG.XrmMockupTest.Online
                 ExceptionFreeRequests = _fixture.Settings.ExceptionFreeRequests,
                 MetadataDirectoryPath = _fixture.Settings.MetadataDirectoryPath,
                 IPluginMetadata = _fixture.Settings.IPluginMetadata,
+                OnlineEnvironment = onlineEnvironment,
                 OnlineDataServiceFactory = () => mockService
             };
 
             var crm = XrmMockup365.GetInstance(settings);
             return (crm, mockService);
+        }
+
+        [Fact]
+        public void OnlineDataServiceFactory_TakesPrecedenceOverConnectionSettings()
+        {
+            // A real connection would reject the missing URL before attempting authentication.
+            var (crm, mockService) = CreateMockupWithOnlineService(new Env { TenantId = "unused-tenant" });
+            Assert.NotNull(crm);
+            Assert.Empty(mockService.RetrieveCalls);
         }
 
         [Fact]

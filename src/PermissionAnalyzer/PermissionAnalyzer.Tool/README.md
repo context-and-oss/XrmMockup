@@ -94,6 +94,12 @@ The form defaults to the root-level `DataverseUrl` and `DataverseCredentialType`
 `--dataverse-url` / `-u` and `--credential-type` / `-t` override those defaults without requiring a user
 argument or starting authentication. You can still edit both values in the form before connecting.
 
+Use `--tenant-id <tenant-id>` to target a specific Microsoft Entra tenant, or set
+`DataverseTenantId` at the root of `appsettings.json` or as an environment variable.
+The CLI value takes precedence; omitting it retains the credential's default tenant behavior.
+The tenant setting also applies to explorer connections. Outside explorer mode,
+`--tenant-id` requires `--user` or `--caller-user`, like the other connection options.
+
 ```bash
 xrmmockup-permissions --snapshot permissions.snapshot.json --explore --dataverse-url https://your-org.crm.dynamics.com --credential-type azcli
 ```
