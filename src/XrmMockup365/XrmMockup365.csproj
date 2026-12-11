@@ -13,7 +13,7 @@
     <Description>Engine which simulates your exact Dynamics 365/CRM instance locally including all of it's logic!</Description>
     <PackageTags>dynamics-365 dynamics-crm csharp testing unit-testing mockup simulation-engine</PackageTags>
     <PackageReadmeFile>readme.md</PackageReadmeFile>
-    <PackageReleaseNotes>Development build. See RELEASE_NOTES.md for release history.</PackageReleaseNotes>
+    <PackageReleaseNotes>Development build. Published release notes are on GitHub Releases.</PackageReleaseNotes>
     <PackageReleaseNotes Condition="'$(CoreReleaseNotesPath)' != ''">$([System.IO.File]::ReadAllText('$(CoreReleaseNotesPath)'))</PackageReleaseNotes>
     <RootNamespace>DG.Tools.XrmMockup</RootNamespace>
   </PropertyGroup>
@@ -53,7 +53,6 @@
     <!-- Icon is included by Directory.Build.props -->
     <None Include="..\..\readme.md" Pack="true" PackagePath="\" />
     <None Include="..\..\LICENSE.txt" Pack="true" PackagePath="\" />
-    <None Include="..\..\RELEASE_NOTES.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net462' Or '$(TargetFramework)' == 'net48'">
     <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.59" />

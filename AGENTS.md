@@ -86,12 +86,15 @@ Local package preview (PowerShell; builds and packs all three products without p
 ```
 
 For release automation changes, also run `./scripts/release/Test-Release.ps1` in
-PowerShell. See `RELEASE.md` for PR product/category classification and release
-procedures. Product tags (`core-v*`, `metadata-v*`, `permissions-v*`) select one
-package/symbol pair. `scripts/release/Prepare-Release.ps1` supplies its version and
-notes through `.release/version.props`; ordinary builds use development versions.
-Do not hand-edit generated pending changelog sections or substitute
-ad hoc version changes for the product-scoped release process.
+PowerShell (or its Node-only subset with `node --test scripts/release/Test-Release.mjs`).
+See `RELEASE.md` for annotation-based releases and maintainer setup. Product tags
+(`core-v*`, `metadata-v*`, `permissions-v*`) select one package/symbol pair.
+`scripts/release/release.mjs` validates annotated tags and supplies the version and
+literal annotation notes through `.release/version.props`; ordinary builds use
+development versions. Release-note archives under `docs/archive/release-notes/` are
+frozen historical content, not build inputs. Do not restore automatic changelog
+writers, change-type label requirements or generated substitute notes. Product-only
+PR classification remains in `pr-classification.yml` for per-tool PR selection.
 
 ## Test conventions
 

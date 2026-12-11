@@ -2,36 +2,22 @@ name: Release
 on:
   push:
     tags: ['core-v*', 'metadata-v*', 'permissions-v*']
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Candidate tag to preview, e.g. core-v1.20.3
-        type: string
-        required: true
-      source_ref:
-        description: Source on master containing automatic changelog updates
-        type: string
-        default: master
 permissions:
   contents: read
 concurrency:
-  group: release-product-${{ startsWith(inputs.tag || github.ref_name, 'permissions-v') && 'permissions' || (startsWith(inputs.tag || github.ref_name, 'metadata-v') && 'metadata' || 'core') }}
+  group: release-product-${{ startsWith(github.ref_name, 'permissions-v') && 'permissions' || (startsWith(github.ref_name, 'metadata-v') && 'metadata' || 'core') }}
   cancel-in-progress: false
   queue: max
 jobs:
   build:
-    if: github.event_name != 'push' || !github.event.deleted
+    if: github.event.created && !github.event.deleted
     runs-on: windows-latest
-    permissions:
-      contents: read
-      pull-requests: read
     defaults:
       run:
         shell: pwsh
         working-directory: release-source
     outputs:
       tag: ${{ steps.prepare.outputs.tag }}
-      publish: ${{ steps.prepare.outputs.publish }}
     steps:
       - name: Check out trusted release scripts
         uses: actions/checkout@v7
@@ -39,23 +25,29 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           path: release-tools
           persist-credentials: false
-      - name: Check out exact source
+      - name: Check out exact tagged source and annotated tag objects
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source_ref || github.ref }}
+          ref: ${{ github.ref }}
           path: release-source
           fetch-depth: 0
-      - name: Prepare product version and notes
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+      - name: Validate tag and prepare annotation-backed version and notes
         id: prepare
         env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ inputs.tag || github.ref_name }}
-          PREVIEW: ${{ github.event_name == 'workflow_dispatch' }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          EVENT_SHA: ${{ github.sha }}
         run: |
-          ../release-tools/scripts/release/Prepare-Release.ps1 -Tag $env:CANDIDATE_TAG -Preview:($env:PREVIEW -eq 'true')
+          node ../release-tools/scripts/release/release.mjs prepare $env:RELEASE_TAG $env:EVENT_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.x
+      - name: Test release scripts offline
+        run: '& ../release-tools/scripts/release/Test-Release.ps1'
       - name: Build, test and pack the selected product
         env:
           PACK_PROJECT: ${{ steps.prepare.outputs.project }}
@@ -69,6 +61,45 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Validate the package pair
         run: '& ../release-tools/scripts/release/validate-packages.ps1'
+      - name: Generate the CLI help plan from command registrations
+        id: help-plan
+        run: |
+          node ../release-tools/scripts/release/release.mjs help-plan
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install the packaged CLI in isolation
+        if: steps.help-plan.outputs.command != ''
+        env:
+          CLI_COMMAND: ${{ steps.help-plan.outputs.command }}
+          RELEASE_PRODUCT: ${{ steps.prepare.outputs.product }}
+          RELEASE_VERSION: ${{ steps.prepare.outputs.version }}
+          HELP_PLAN: ${{ steps.help-plan.outputs.plan }}
+        run: |
+          $config = Get-Content ../release-tools/scripts/release/config.json -Raw | ConvertFrom-Json -AsHashtable
+          $id = $config.products[$env:RELEASE_PRODUCT].packageId
+          $toolPath = Join-Path $env:RUNNER_TEMP 'flightcontrol-cli'
+          # A fresh config prevents inherited feeds from substituting another build.
+          $nugetConfig = Join-Path $env:RUNNER_TEMP 'flightcontrol-nuget.config'
+          $source = [Security.SecurityElement]::Escape((Resolve-Path '.release/packages').Path)
+          [IO.File]::WriteAllText($nugetConfig, "<configuration><packageSources><clear/><add key=`"packaged`" value=`"$source`"/></packageSources></configuration>")
+          dotnet tool install $id --version $env:RELEASE_VERSION --tool-path $toolPath --configfile $nugetConfig --no-cache
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "FLIGHTCONTROL_CLI=$(Join-Path $toolPath ($env:CLI_COMMAND + '.exe'))" | Add-Content $env:GITHUB_ENV
+          "FLIGHTCONTROL_HELP_PLAN=$env:HELP_PLAN" | Add-Content $env:GITHUB_ENV
+      - name: Capture packaged CLI help
+        if: steps.help-plan.outputs.command != ''
+        env:
+          FLIGHTCONTROL_ORIGIN: ${{ vars.FLIGHTCONTROL_ORIGIN }}
+          CLI_HELP_SHA256: 880778bed65ad96e0494a01b0eb2f95cf59050e8c51573d8e6c62ee05ce463d5
+        run: |
+          if (!$env:FLIGHTCONTROL_ORIGIN) { throw 'Set the FLIGHTCONTROL_ORIGIN repository variable to the FlightControl HTTPS origin' }
+          $origin = [Uri]$env:FLIGHTCONTROL_ORIGIN
+          if ($origin.Scheme -ne 'https' -or $origin.AbsolutePath -ne '/' -or $origin.Query -or $origin.Fragment -or $origin.UserInfo) { throw 'Expected a public HTTPS origin' }
+          $script = Join-Path $env:RUNNER_TEMP 'capture-cli-help.mjs'
+          curl.exe --disable --fail --silent --show-error --proto '=https' --max-time 30 --retry 2 --output $script -- "$($env:FLIGHTCONTROL_ORIGIN.TrimEnd('/'))/ci/v1/capture-cli-help.mjs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash $script -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:CLI_HELP_SHA256) { throw 'The FlightControl CLI help helper did not match the pinned SHA-256' }
+          node $script $env:FLIGHTCONTROL_HELP_PLAN '.release/flightcontrol-cli-help.json' $env:FLIGHTCONTROL_CLI $env:GITHUB_REF_NAME (git rev-parse HEAD)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ steps.prepare.outputs.tag }}
@@ -78,12 +109,10 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.publish == 'true'
     runs-on: windows-latest
     permissions:
       contents: write
       id-token: write
-      actions: write
     defaults:
       run:
         shell: pwsh
@@ -95,12 +124,33 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
       - uses: actions/download-artifact@v7
         with:
           name: release-${{ needs.build.outputs.tag }}
           path: .release/
-      - name: Validate package and tag
-        run: '& ./scripts/release/validate-packages.ps1'
+      - name: Revalidate annotation, tag object, source and packages before publishing
+        run: |
+          node ./scripts/release/release.mjs verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./scripts/release/validate-packages.ps1
+          $release = Get-Content '.release/release.json' -Raw | ConvertFrom-Json
+          if ($release.product -ne 'core') {
+            $help = Get-Content '.release/flightcontrol-cli-help.json' -Raw | ConvertFrom-Json
+            if ($help.tag -cne $release.tag -or $help.commit -cne $release.sourceSha -or !$help.entries.Count) { throw 'CLI help asset differs from this release' }
+          }
+      - name: Reject an existing GitHub Release before feed publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:RELEASE_TAG -cin $tags) { throw 'This tag already has a GitHub Release; inspect it instead of republishing' }
       - name: Log in to NuGet
         id: nuget-login
         uses: nuget/login@v1
@@ -113,7 +163,7 @@ jobs:
           $package = Get-ChildItem '.release/packages/*.nupkg' -File
           dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source 'https://api.nuget.org/v3/index.json'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Create GitHub release and request history update
+      - name: Create the GitHub Release for the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -121,9 +171,8 @@ jobs:
           $config = Get-Content scripts/release/config.json -Raw | ConvertFrom-Json -AsHashtable
           $id = $config.products[$release.product].packageId
           $files = @(".release/packages/$id.$($release.version).nupkg", ".release/packages/$id.$($release.version).snupkg")
+          if ($release.product -ne 'core') { $files += '.release/flightcontrol-cli-help.json' }
           $arguments = @('release', 'create', $env:RELEASE_TAG) + $files + @('--repo', $env:GITHUB_REPOSITORY, '--verify-tag', '--title', "$id $($release.version)", '--notes-file', '.release/notes.md', "--latest=$($release.product -eq 'core' -and !$release.prerelease)")
           if ($release.prerelease) { $arguments += '--prerelease' }
           gh @arguments
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh workflow run update-changelogs.yml --repo $env:GITHUB_REPOSITORY --ref master
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
