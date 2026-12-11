@@ -25,7 +25,7 @@ namespace DG.Tools.XrmMockup
             var fileAttachmentId = Guid.NewGuid();
 
             // Create the fileattachment entity in the database
-            var fileAttachment = new Entity("fileattachment");
+            var fileAttachment = new Entity("fileattachment", fileAttachmentId);
             fileAttachment["filename"] = request.FileName;
             fileAttachment["regardingfieldname"] = request.FileAttributeName;
             fileAttachment["objectid"] = request.Target;
