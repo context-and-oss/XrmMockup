@@ -1,17 +1,20 @@
-param([int]$PrNumber, [string]$ExpectedHeadSha)
+param([Parameter(Mandatory)][int]$PrNumber, [string]$ExpectedHeadSha)
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'Release.psm1')
-if (!$PrNumber) { $event = Get-Content $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json; $PrNumber = $event.pull_request.number }
-if ($PrNumber -le 0) { throw 'A PR number is required' }
-$pr = Get-GhJson "/repos/$env:GITHUB_REPOSITORY/pulls/$PrNumber"
-# A dispatched native check belongs to the selected ref, not an arbitrary PR.
-if ($ExpectedHeadSha -and $pr.head.sha -ne $ExpectedHeadSha) { throw 'Dispatch this workflow on the PR head branch so the check is attached to the correct commit' }
-$failures = @()
-foreach ($check in @('Product labels', 'Change category')) {
-    try {
-        if ($check -eq 'Product labels') { [void]@(Get-PrProducts $pr) } else { [void](Get-PrNote $pr) }
-        Write-Output "$check`: valid"
-    } catch { $failures += "$check`: $($_.Exception.Message)" }
+$config = Get-Content (Join-Path $PSScriptRoot 'config.json') -Raw | ConvertFrom-Json -AsHashtable
+function Assert-ProductLabels([string[]]$Labels) {
+    $selected = @($config.products.Keys | Where-Object { "product:$_" -cin $Labels })
+    if ('product:none' -cin $Labels) {
+        if ($selected.Count) { throw 'product:none is exclusive; remove the product labels or product:none' }
+        return
+    }
+    if (!$selected.Count) { throw ('Choose one or more of ' + (($config.products.Keys | Sort-Object | ForEach-Object { "product:$_" }) -join ', ') + ', or product:none') }
 }
-if ($failures.Count) { throw ($failures -join "; ") }
-Write-Output "Valid release classification for PR #$PrNumber"
+# Tests dot-source this file to exercise the policy without GitHub access.
+if ($MyInvocation.InvocationName -eq '.') { return }
+if ($PrNumber -le 0) { throw 'Expected a positive PR number' }
+$raw = gh api "repos/$env:GITHUB_REPOSITORY/pulls/$PrNumber"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$pr = ($raw -join "`n") | ConvertFrom-Json
+if ($ExpectedHeadSha -and $pr.head.sha -cne $ExpectedHeadSha) { throw 'Manual check must run on this PR head commit' }
+Assert-ProductLabels @($pr.labels | ForEach-Object { $_.name })
+Write-Output 'PASS: PR product labels (no change-type or title requirements)'

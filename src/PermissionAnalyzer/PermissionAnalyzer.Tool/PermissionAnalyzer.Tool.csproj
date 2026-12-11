@@ -14,7 +14,7 @@
     <PackageId>XrmMockup.PermissionAnalyzer</PackageId>
     <!-- Project-specific metadata (shared metadata comes from Directory.Build.props) -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Development build. See CHANGELOG.md for release history.</PackageReleaseNotes>
+    <PackageReleaseNotes>Development build. Published release notes are on GitHub Releases.</PackageReleaseNotes>
     <PackageReleaseNotes Condition="'$(PermissionsReleaseNotesPath)' != ''">$([System.IO.File]::ReadAllText('$(PermissionsReleaseNotesPath)'))</PackageReleaseNotes>
     <Description>CLI tool that works out which Dataverse privileges your code needs, by static analysis</Description>
   </PropertyGroup>
@@ -33,7 +33,6 @@
   <ItemGroup>
     <!-- Icon is included by Directory.Build.props, license via PackageLicenseExpression -->
     <None Include="README.md" Pack="true" PackagePath="" />
-    <None Include="CHANGELOG.md" Pack="true" PackagePath="" />
   </ItemGroup>
   <PropertyGroup>
     <DefaultItemExcludes>$(DefaultItemExcludes);Web/Client/node_modules/**;Web/Client/dist/**</DefaultItemExcludes>

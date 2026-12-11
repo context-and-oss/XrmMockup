@@ -1,5 +1,4 @@
-name: Validate PR release labels
-
+name: Validate PR product labels
 on:
   pull_request:
     branches: [master]
@@ -7,27 +6,24 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: PR number to validate
+        description: PR number to validate (dispatch on its head branch)
         required: true
         type: string
-
 permissions:
   contents: read
   pull-requests: read
-
 concurrency:
-  group: pr-labels-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: pr-products-${{ github.event.pull_request.number || inputs.pr_number }}
   cancel-in-progress: true
-
 jobs:
   validate:
-    name: PR release labels
+    name: PR product labels
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Validate PR release labels
+      - name: Validate only product classification
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

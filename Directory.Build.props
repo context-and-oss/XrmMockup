@@ -8,10 +8,10 @@
     <Copyright>Copyright (c) Context&amp; A/S</Copyright>
 
     <!-- Repository Information -->
-    <RepositoryUrl>https://github.com/delegateas/XrmMockup</RepositoryUrl>
+    <RepositoryUrl>https://github.com/context-and-oss/XrmMockup</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageProjectUrl>https://github.com/delegateas/XrmMockup</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/context-and-oss/XrmMockup</PackageProjectUrl>
 
     <!-- Package Settings -->
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
