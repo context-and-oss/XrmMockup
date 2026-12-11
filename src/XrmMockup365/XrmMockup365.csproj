@@ -65,7 +65,7 @@
     <PackageReference Include="DataverseConnection" Version="1.2.7" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="System.Text.Json" Version="10.0.13" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <PackageReference Include="Microsoft.PowerFx.Dataverse.Eval" Version="1.3.2" />
     <PackageReference Include="XrmPluginCore.Abstractions" Version="1.1.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.0" />
