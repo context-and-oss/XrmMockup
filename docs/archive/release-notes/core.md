@@ -3,6 +3,7 @@
 * Add: Cross-framework permission snapshot replay (#395)
 * Add: Add explicit online Dataverse connection settings and tenant ID options (#396)
 * Fix: Stop bundling the legacy metadata generator in NuGet packages (#397)
+* Fix: Persist committed file IDs and copy uploaded block data (#398)
 <!-- END GENERATED RELEASE NOTES -->
 
 ### 1.21.3 - 3 December 2026
