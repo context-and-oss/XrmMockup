@@ -29,7 +29,8 @@ namespace DG.Tools.XrmMockup
             var block = new FileBlock
             {
                 BlockId = request.BlockId,
-                Data = request.BlockData
+                // Keep uploaded bytes independent of the caller's reusable buffer.
+                Data = request.BlockData == null ? null : (byte[])request.BlockData.Clone()
             };
 
             session.Blocks.Add(block);

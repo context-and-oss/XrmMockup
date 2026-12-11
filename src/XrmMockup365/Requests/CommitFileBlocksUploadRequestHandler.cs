@@ -51,6 +51,12 @@ namespace DG.Tools.XrmMockup
                 FileAttributeName = session.FileAttributeName
             };
 
+            // File columns expose the committed file identifier when the record is retrieved.
+            // Persist the full record to preserve attributes unrelated to the upload.
+            var target = db.GetEntity(session.Target);
+            target[session.FileAttributeName] = session.FileAttachmentId;
+            db.Update(target);
+
             core.FileBlockStore.CommitUpload(request.FileContinuationToken, committedFile);
 
             var resp = new CommitFileBlocksUploadResponse();
