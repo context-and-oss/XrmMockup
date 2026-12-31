@@ -1,0 +1,123 @@
+<Entity xmlns="http://schemas.microsoft.com/xrm/2011/Contracts" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Attributes xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+    <KeyValuePairOfstringanyType>
+      <a:key>category</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>0</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>createstage</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>40</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>triggeroncreate</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:boolean">true</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>xaml</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string"><![CDATA[<Activity
+          xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+          xmlns:mxs="clr-namespace:Microsoft.Xrm.Sdk;assembly=Microsoft.Xrm.Sdk"
+          xmlns:mxswa="clr-namespace:Microsoft.Xrm.Sdk.Workflow.Activities;assembly=Microsoft.Xrm.Sdk.Workflow"
+          xmlns:s="clr-namespace:System;assembly=mscorlib"
+          xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="InputEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+    <x:Property Name="CreatedEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+  </x:Members>
+  <mxswa:Workflow>
+    <Sequence DisplayName="Copy the first populated field to description, or clear it">
+      <Sequence.Variables>
+        <Variable x:TypeArguments="x:Object" Name="Industry"/>
+        <Variable x:TypeArguments="x:Object" Name="Parent"/>
+        <Variable x:TypeArguments="x:Object" Name="Revenue"/>
+        <Variable x:TypeArguments="x:Object" Name="Employees"/>
+        <Variable x:TypeArguments="x:Object" Name="Text"/>
+      </Sequence.Variables>
+      <Assign x:TypeArguments="mxs:Entity" To="[CreatedEntities(&quot;primaryEntity#Temp&quot;)]" Value="[New Entity(&quot;account&quot;)]"/>
+      <Assign x:TypeArguments="s:Guid" To="[CreatedEntities(&quot;primaryEntity#Temp&quot;).Id]" Value="[InputEntities(&quot;primaryEntity&quot;).Id]"/>
+      <mxswa:GetEntityProperty Attribute="industrycode" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[Industry]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:GetEntityProperty Attribute="parentaccountid" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[Parent]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:GetEntityProperty Attribute="revenue" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[Revenue]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:GetEntityProperty Attribute="numberofemployees" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[Employees]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateExpression, Microsoft.Crm.Workflow" DisplayName="EvaluateExpression">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:String" x:Key="ExpressionOperator">SelectFirstNonNull</InArgument>
+          <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { Industry, Parent, Revenue, Employees }]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[Text]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:SetEntityProperty Attribute="description" Entity="[CreatedEntities(&quot;primaryEntity#Temp&quot;)]" EntityName="account" Value="[Text]">
+        <mxswa:SetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:String"/></InArgument>
+        </mxswa:SetEntityProperty.TargetType>
+      </mxswa:SetEntityProperty>
+      <mxswa:UpdateEntity Entity="[CreatedEntities(&quot;primaryEntity#Temp&quot;)]" EntityName="account"/>
+    </Sequence>
+  </mxswa:Workflow>
+</Activity>
+]]></a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>runas</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>ownerid</a:key>
+      <a:value i:type="EntityReference">
+        <Id>00000000-0000-0000-0000-000000000001</Id>
+        <KeyAttributes xmlns:b="http://schemas.microsoft.com/xrm/7.1/Contracts"/>
+        <LogicalName>systemuser</LogicalName>
+        <RowVersion i:nil="true"/>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>name</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">AccountDescription</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>mode</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>workflowid</a:key>
+      <a:value xmlns:b="http://schemas.microsoft.com/2003/10/Serialization/" i:type="b:guid">4c4bafe2-bb56-41ea-963c-d8c11b5cccf8</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>primaryentity</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">account</a:value>
+    </KeyValuePairOfstringanyType>
+  </Attributes>
+  <EntityState i:nil="true"/>
+  <FormattedValues xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <Id>4c4bafe2-bb56-41ea-963c-d8c11b5cccf8</Id>
+  <KeyAttributes xmlns:a="http://schemas.microsoft.com/xrm/7.1/Contracts" xmlns:b="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <LogicalName>workflow</LogicalName>
+  <RelatedEntities xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <RowVersion i:nil="true"/>
+</Entity>

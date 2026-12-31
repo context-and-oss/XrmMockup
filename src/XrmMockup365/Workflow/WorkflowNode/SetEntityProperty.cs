@@ -75,15 +75,7 @@ namespace WorkflowExecuter
 
             if (TargetType == "String")
             {
-                if (attr is OptionSetValue value)
-                {
-                    attr = Util.GetOptionSetValueLabel(EntityLogicalName, Attribute, value, orgService);
-                }
-                else if (attr is bool boolVal)
-                {
-                    attr = Util.GetBooleanLabel(EntityLogicalName, Attribute, boolVal, orgService);
-                }
-                else if (attr is EntityReference reference)
+                if (attr is EntityReference reference)
                 {
                     attr = Util.GetPrimaryName(reference, orgService);
                 }

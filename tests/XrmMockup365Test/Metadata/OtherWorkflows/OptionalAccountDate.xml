@@ -1,0 +1,108 @@
+<Entity xmlns="http://schemas.microsoft.com/xrm/2011/Contracts" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Attributes xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+    <KeyValuePairOfstringanyType>
+      <a:key>category</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>0</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>createstage</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>40</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>triggeroncreate</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:boolean">true</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>xaml</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string"><![CDATA[<Activity
+          xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+          xmlns:mxs="clr-namespace:Microsoft.Xrm.Sdk;assembly=Microsoft.Xrm.Sdk"
+          xmlns:mxswa="clr-namespace:Microsoft.Xrm.Sdk.Workflow.Activities;assembly=Microsoft.Xrm.Sdk.Workflow"
+          xmlns:s="clr-namespace:System;assembly=mscorlib"
+          xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="InputEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+    <x:Property Name="CreatedEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+  </x:Members>
+  <mxswa:Workflow>
+    <Sequence DisplayName="Pass an optional date to the activity">
+      <Sequence.Variables>
+        <Variable x:TypeArguments="x:Object" Name="AccountRef"/>
+        <Variable x:TypeArguments="x:Object" Name="HoldDate"/>
+        <Variable x:TypeArguments="x:Object" Name="OptionalDate"/>
+      </Sequence.Variables>
+      <mxswa:GetEntityProperty Attribute="accountid" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[AccountRef]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="mxs:EntityReference"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:GetEntityProperty Attribute="lastonholdtime" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[HoldDate]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="s:DateTime"/></InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.ConvertCrmXrmTypes, Microsoft.Crm.Workflow" DisplayName="ConvertCrmXrmTypes">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:Object" x:Key="Value">[HoldDate]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType"><mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="s:DateTime"/></InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[OptionalDate]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:ActivityReference AssemblyQualifiedName="DG.Some.Namespace.AccountCustomActivity, TestPluginAssembly365" DisplayName="CustomActivityStep1">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="mxs:EntityReference" x:Key="inputEntity">[DirectCast(AccountRef, Microsoft.Xrm.Sdk.EntityReference)]</InArgument>
+          <InArgument x:TypeArguments="s:DateTime" x:Key="someDate">[DirectCast(OptionalDate, System.DateTime)]</InArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+    </Sequence>
+  </mxswa:Workflow>
+</Activity>
+]]></a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>runas</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>ownerid</a:key>
+      <a:value i:type="EntityReference">
+        <Id>00000000-0000-0000-0000-000000000001</Id>
+        <KeyAttributes xmlns:b="http://schemas.microsoft.com/xrm/7.1/Contracts"/>
+        <LogicalName>systemuser</LogicalName>
+        <RowVersion i:nil="true"/>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>name</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">OptionalAccountDate</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>mode</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>workflowid</a:key>
+      <a:value xmlns:b="http://schemas.microsoft.com/2003/10/Serialization/" i:type="b:guid">16d2ee21-cc4b-4a99-a7ab-cd82b9d50996</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>primaryentity</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">account</a:value>
+    </KeyValuePairOfstringanyType>
+  </Attributes>
+  <EntityState i:nil="true"/>
+  <FormattedValues xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <Id>16d2ee21-cc4b-4a99-a7ab-cd82b9d50996</Id>
+  <KeyAttributes xmlns:a="http://schemas.microsoft.com/xrm/7.1/Contracts" xmlns:b="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <LogicalName>workflow</LogicalName>
+  <RelatedEntities xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <RowVersion i:nil="true"/>
+</Entity>

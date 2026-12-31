@@ -97,6 +97,16 @@ namespace WorkflowExecuter
                 }
             }
 
+            // Resolve labels while we still know the source column. The destination
+            // text column has no option metadata, and expressions can combine sources.
+            if (TargetType == "String")
+            {
+                if (attr is OptionSetValue choice)
+                    attr = Util.GetOptionSetValueLabel(EntityLogicalName, Attribute, choice, orgService);
+                else if (attr is bool flag)
+                    attr = Util.GetBooleanLabel(EntityLogicalName, Attribute, flag, orgService);
+            }
+
             variables[VariableName] = attr;
         }
     }
