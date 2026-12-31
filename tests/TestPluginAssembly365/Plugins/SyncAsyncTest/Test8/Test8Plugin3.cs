@@ -1,44 +1,20 @@
-﻿namespace DG.Some.Namespace.Test
-{
-    using DG.XrmFramework.BusinessDomain.ServiceContext;
-    using Microsoft.Xrm.Sdk;
-    using System;
-    using TestPluginAssembly365.Plugins.SyncAsyncTest;
-    using XrmPluginCore;
-    using XrmPluginCore.Enums;
-    using XrmPluginCore.Extensions;
+using DG.XrmFramework.BusinessDomain.ServiceContext;
+using TestPluginAssembly365.Plugins.SyncAsyncTest;
+using XrmPluginCore.Enums;
 
+namespace DG.Some.Namespace.Test
+{
     public class Test8Plugin2 : TestPlugin
     {
         public Test8Plugin2()
         {
-#pragma warning disable CS0618 // Type or member is obsolete - disabled for testing purposes
-            RegisterPluginStep<Account>(
+            RegisterStep<Account, ExecutionOrderService>(
                 EventOperation.Update,
                 ExecutionStage.PostOperation,
-                Sync3NameUpdate)
-                .AddImage(ImageType.PostImage, (x => x.Name))
+                service => service.OnTest8Plugin2)
+                .WithPostImage(x => x.Name)
                 .AddFilteredAttributes(x => x.EMailAddress2)
                 .SetExecutionMode(ExecutionMode.Synchronous);
-#pragma warning restore CS0618 // Type or member is obsolete
-        }
-
-        protected void Sync3NameUpdate(LocalPluginContext localContext)
-        {
-            if (localContext == null)
-            {
-                throw new ArgumentNullException("localContext");
-            }
-
-            var service = localContext.OrganizationService;
-
-            var account = localContext.GetPostImage<Account>();
-
-            var accountUpd = new Account(account.Id)
-            {
-                Name = account.Name + "Sync3",
-            };
-            service.Update(accountUpd);
         }
     }
 }

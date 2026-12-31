@@ -8,9 +8,9 @@ namespace TestPluginAssembly365.Plugins.ServiceBased
     {
         void HandleCreate();
         void HandleUpdate();
-        void HandleUpdate(PluginRegistrations.AccountPreImagePlugin.AccountUpdatePostOperation.PreImage preImage);
-        void HandleUpdate(PluginRegistrations.AccountPostImagePlugin.AccountUpdatePostOperation.PostImage postImage);
-        void HandleUpdate(PluginRegistrations.AccountPrePostImagePlugin.AccountUpdatePostOperation.PreImage preImage, PluginRegistrations.AccountPrePostImagePlugin.AccountUpdatePostOperation.PostImage postImage);
+        void HandleUpdate(AccountPreImagePlugin_Account_Update_PostOperationPreImage? preImage);
+        void HandlePostImage(AccountPostImagePlugin_Account_Update_PostOperationPostImage? postImage);
+        void HandlePrePostImage(AccountPrePostImagePlugin_Account_Update_PostOperationPreImage? preImage, AccountPrePostImagePlugin_Account_Update_PostOperationPostImage? postImage);
     }
 
     public class AccountService : IAccountService
@@ -45,30 +45,30 @@ namespace TestPluginAssembly365.Plugins.ServiceBased
             });
         }
 
-        public void HandleUpdate(PluginRegistrations.AccountPostImagePlugin.AccountUpdatePostOperation.PostImage postImage)
+        public void HandlePostImage(AccountPostImagePlugin_Account_Update_PostOperationPostImage? postImage)
         {
             Service.Create(new Task
             {
                 RegardingObjectId = new EntityReference(Context.PrimaryEntityName, Context.PrimaryEntityId),
-                Subject = $"10 {nameof(IAccountService)}.{nameof(HandleUpdate)}(PostImage postImage) - PostImage ParentAccount: {postImage.ParentAccountId?.Id.ToString() ?? "null"}",
+                Subject = $"10 {nameof(IAccountService)}.{nameof(HandlePostImage)}(PostImage postImage) - PostImage ParentAccount: {postImage.Required().ParentAccountId?.Id.ToString() ?? "null"}",
             });
         }
 
-        public void HandleUpdate(PluginRegistrations.AccountPreImagePlugin.AccountUpdatePostOperation.PreImage preImage)
+        public void HandleUpdate(AccountPreImagePlugin_Account_Update_PostOperationPreImage? preImage)
         {
             Service.Create(new Task
             {
                 RegardingObjectId = new EntityReference(Context.PrimaryEntityName, Context.PrimaryEntityId),
-                Subject = $"20 {nameof(IAccountService)}.{nameof(HandleUpdate)}(PreImage preImage) - PreImage ParentAccount: {preImage.ParentAccountId?.Id.ToString() ?? "null"}",
+                Subject = $"20 {nameof(IAccountService)}.{nameof(HandleUpdate)}(PreImage preImage) - PreImage ParentAccount: {preImage.Required().ParentAccountId?.Id.ToString() ?? "null"}",
             });
         }
 
-        public void HandleUpdate(PluginRegistrations.AccountPrePostImagePlugin.AccountUpdatePostOperation.PreImage preImage, PluginRegistrations.AccountPrePostImagePlugin.AccountUpdatePostOperation.PostImage postImage)
+        public void HandlePrePostImage(AccountPrePostImagePlugin_Account_Update_PostOperationPreImage? preImage, AccountPrePostImagePlugin_Account_Update_PostOperationPostImage? postImage)
         {
             Service.Create(new Task
             {
                 RegardingObjectId = new EntityReference(Context.PrimaryEntityName, Context.PrimaryEntityId),
-                Subject = $"30 {nameof(IAccountService)}.{nameof(HandleUpdate)}(PreImage preImage, PostImage postImage) - PreImage ParentAccountId: {preImage.ParentAccountId?.Id.ToString() ?? "null"}, PostImage ParentAccount: {postImage.ParentAccountId?.Id.ToString() ?? "null"}",
+                Subject = $"30 {nameof(IAccountService)}.{nameof(HandlePrePostImage)}(PreImage preImage, PostImage postImage) - PreImage ParentAccountId: {preImage.Required().ParentAccountId?.Id.ToString() ?? "null"}, PostImage ParentAccount: {postImage.Required().ParentAccountId?.Id.ToString() ?? "null"}",
             });
         }
 

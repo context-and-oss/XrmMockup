@@ -4,7 +4,6 @@ using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using DG.XrmFramework.BusinessDomain.ServiceContext;
 using Xunit;
-using System.ServiceModel;
 
 namespace DG.XrmMockupTest
 {
@@ -70,7 +69,10 @@ namespace DG.XrmMockupTest
                 }
             };
 
-            Assert.Throws<InvalidCastException>(() => orgAdminService.Execute(request));
+            // XrmPluginCore wraps the invalid firstname cast in a plugin exception.
+            var error = Assert.Throws<InvalidPluginExecutionException>(() => orgAdminService.Execute(request));
+            Assert.Contains("System.Int32", error.Message);
+            Assert.Contains("System.String", error.Message);
             
             using (var context = new Xrm(orgAdminService))
             {

@@ -11,7 +11,8 @@ namespace DG.Some.Namespace.Test
     {
         public TestPlugin0()
         {
-#pragma warning disable CS0618 // Type or member is obsolete - disabled for testing purposes
+            // Regression: legacy LocalPluginContext with AddImage, alongside generated images.
+#pragma warning disable CS0618
             RegisterPluginStep<Account>(
                 EventOperation.Update,
                 ExecutionStage.PostOperation,

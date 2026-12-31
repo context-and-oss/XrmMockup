@@ -1,10 +1,9 @@
-﻿namespace TestPluginAssembly365.Plugins.SyncAsyncTest
+using TestPluginAssembly365.Plugins.ServiceBased;
+
+namespace TestPluginAssembly365.Plugins.SyncAsyncTest
 {
-    /// <summary>
-    /// Base class for all Plugins.
-    /// </summary>    
-    public class TestPlugin : XrmPluginCore.Plugin
+    // One extra level keeps opt-in plugins out of the fixture's direct-base scan.
+    public abstract class TestPlugin : DIPlugin
     {
-        protected TestPlugin() { }
     }
 }

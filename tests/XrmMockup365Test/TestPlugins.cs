@@ -1,5 +1,4 @@
 ﻿using System.Linq;
-using System.ServiceModel;
 using Microsoft.Xrm.Sdk.Query;
 using DG.XrmFramework.BusinessDomain.ServiceContext;
 using DG.Tools.XrmMockup;
@@ -190,7 +189,8 @@ namespace DG.XrmMockupTest
                 acc.Id = accid;
                 acc.Fax = "1233213";
 
-                Assert.Throws<FaultException>(() => orgAdminUIService.Update(acc));
+                var error = Assert.Throws<InvalidPluginExecutionException>(() => orgAdminUIService.Update(acc));
+                Assert.Contains("infinite loop", error.Message);
             }
         }
 
