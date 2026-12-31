@@ -1,39 +1,68 @@
-extern alias XrmMockupLib;
 using Microsoft.Crm.Sdk.Messages;
-using Microsoft.Extensions.Logging;
 using Microsoft.Xrm.Sdk;
-using NSubstitute;
+using Microsoft.Xrm.Sdk.Query;
 using Xunit;
-using XrmMockup.MetadataGenerator.Core.Connection;
 using XrmMockup.MetadataGenerator.Core.Readers;
+using XrmMockup.MetadataGenerator.Tool.Context;
 using XrmMockup.MetadataGenerator.Tool.Tests.Fixtures;
 
 namespace XrmMockup.MetadataGenerator.Tool.Tests.Readers;
 
 /// <summary>
 /// Tests for SecurityRoleReader.
-/// XrmMockup loads security roles from TestMetadata/SecurityRoles (99 role files).
-/// Tests verify the reader correctly retrieves roles with their privileges.
-///
-/// Note: Many tests are skipped because XrmMockup doesn't populate
-/// privilege/roleprivileges/privilegeobjecttypecodes entities required for full security role retrieval.
 /// </summary>
 public class SecurityRoleReaderTests : ReaderTestBase
 {
     private readonly SecurityRoleReader _reader;
-    private readonly ILogger<SecurityRoleReader> _logger;
 
-    /// <summary>
-    /// Known security role GUIDs from TestMetadata/TypeDeclarations.cs.
-    /// </summary>
-    private static readonly Guid SystemAdministratorRoleId = new("edfa07f1-a1ba-f011-bbd3-7c1e52365f30");
-    private static readonly Guid SystemCustomizerRoleId = new("78ff07f1-a1ba-f011-bbd3-7c1e52365f30");
-    private static readonly Guid BasicUserRoleId = new("76ff07f1-a1ba-f011-bbd3-7c1e52365f30");
+    private readonly Guid SystemAdministratorRoleId;
+    private readonly Guid SystemCustomizerRoleId;
+    private readonly Guid BasicUserRoleId;
 
     public SecurityRoleReaderTests()
     {
-        _logger = CreateLogger<SecurityRoleReader>();
-        _reader = new SecurityRoleReader(ServiceProvider, _logger);
+        // Role IDs are allocated per business unit, not copied from TypeDeclarations.
+        var roles = Service.RetrieveMultiple(new QueryExpression("role")
+        {
+            ColumnSet = new ColumnSet("name"),
+            Criteria = { Conditions = { new ConditionExpression("businessunitid", ConditionOperator.Equal, Crm.RootBusinessUnit.Id) } }
+        }).Entities;
+        Guid RoleId(string name) => roles.Single(r => r.GetAttributeValue<string>("name") == name).Id;
+        SystemAdministratorRoleId = RoleId("System Administrator");
+        SystemCustomizerRoleId = RoleId("System Customizer");
+        BasicUserRoleId = RoleId("Basic User");
+
+        // Seed the system tables consumed by the reader, not the joined result.
+        var privilege = new Entity("privilege", Guid.NewGuid());
+        privilege["privilegeid"] = privilege.Id;
+        privilege["name"] = "prvReadAccount";
+        privilege["accessright"] = (int)AccessRights.ReadAccess;
+        privilege["canbeglobal"] = true;
+        privilege["canbebasic"] = true;
+        Crm.PopulateWith(privilege, new Entity("privilegeobjecttypecodes", Guid.NewGuid())
+        {
+            ["privilegeid"] = privilege.ToEntityReference(),
+            ["objecttypecode"] = "account"
+        });
+        foreach (var roleId in new[] { SystemAdministratorRoleId, SystemCustomizerRoleId, BasicUserRoleId })
+        {
+            Crm.PopulateWith(new Entity("roleprivileges", Guid.NewGuid())
+            {
+                ["roleid"] = roleId,
+                ["privilegeid"] = privilege.Id,
+                ["privilegedepthmask"] = roleId == BasicUserRoleId ? 1 : 8
+            });
+        }
+
+        var solution = new Solution(Guid.NewGuid()) { UniqueName = "TestSolution" };
+        Crm.PopulateWith(solution, new SolutionComponent(Guid.NewGuid())
+        {
+            SolutionId = solution.ToEntityReference(),
+            ComponentType = componenttype.Role,
+            ObjectId = SystemCustomizerRoleId
+        });
+
+        _reader = new SecurityRoleReader(ServiceProvider, CreateLogger<SecurityRoleReader>());
     }
 
     #region Scenario Matrix Tests
@@ -52,8 +81,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: ["System Administrator"],
             allSecurityRoles: true);
 
-        Assert.NotNull(result);
-        Assert.IsType<Dictionary<Guid, DG.Tools.XrmMockup.SecurityRole>>(result);
+        Assert.Equal(3, result.Count);
     }
 
     /// <summary>
@@ -70,8 +98,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: null,
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
-        Assert.IsType<Dictionary<Guid, DG.Tools.XrmMockup.SecurityRole>>(result);
+        Assert.Equal(3, result.Count);
     }
 
     /// <summary>
@@ -100,21 +127,17 @@ public class SecurityRoleReaderTests : ReaderTestBase
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
 
-        // With named roles and no solutions, only those named roles should be fetched.
-        // Due to XrmMockup limitations the result may be empty, but the key behavior
-        // is that it does NOT return all roles (no unfiltered query).
         var result = await _reader.GetSecurityRolesAsync(
             rootBusinessUnitId,
             solutions: [],
             securityRoles: ["System Administrator"],
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
-        Assert.IsType<Dictionary<Guid, DG.Tools.XrmMockup.SecurityRole>>(result);
+        Assert.Equal(SystemAdministratorRoleId, Assert.Single(result).Key);
     }
 
     /// <summary>
-    /// Solutions specified, no named roles → solution roles only (may be empty).
+    /// Solutions specified, no named roles → solution roles only.
     /// </summary>
     [Fact]
     public async Task GetSecurityRolesAsync_WithSolutionsNoNamedRoles_ReturnsSolutionRolesOnly()
@@ -127,8 +150,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: null,
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
-        Assert.IsType<Dictionary<Guid, DG.Tools.XrmMockup.SecurityRole>>(result);
+        Assert.Equal(SystemCustomizerRoleId, Assert.Single(result).Key);
     }
 
     /// <summary>
@@ -142,11 +164,12 @@ public class SecurityRoleReaderTests : ReaderTestBase
         var result = await _reader.GetSecurityRolesAsync(
             rootBusinessUnitId,
             solutions: ["TestSolution"],
-            securityRoles: ["System Administrator", "Basic User"],
+            securityRoles: ["System Administrator"],
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
-        Assert.IsType<Dictionary<Guid, DG.Tools.XrmMockup.SecurityRole>>(result);
+        Assert.Equal(2, result.Count);
+        Assert.Contains(SystemAdministratorRoleId, result.Keys);
+        Assert.Contains(SystemCustomizerRoleId, result.Keys);
     }
 
     /// <summary>
@@ -163,7 +186,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: null,
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
+        Assert.Empty(result);
     }
 
     #endregion
@@ -185,7 +208,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: ["NonExistentRole1", "NonExistentRole2"],
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
+        Assert.Equal(SystemCustomizerRoleId, Assert.Single(result).Key);
     }
 
     /// <summary>
@@ -220,7 +243,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
             securityRoles: null,
             allSecurityRoles: false);
 
-        Assert.NotNull(result);
+        Assert.Empty(result);
     }
 
     /// <summary>
@@ -244,7 +267,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
 
     #endregion
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_ReturnsSecurityRoles()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -270,7 +293,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         Assert.Contains("SecurityRole", typeArgs[1].Name);
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_ContainsSystemAdministratorRole()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -281,7 +304,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         Assert.Equal("System Administrator", result[SystemAdministratorRoleId].Name);
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_ContainsSystemCustomizerRole()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -292,7 +315,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         Assert.Equal("System Customizer", result[SystemCustomizerRoleId].Name);
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_ContainsBasicUserRole()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -303,7 +326,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         Assert.Equal("Basic User", result[BasicUserRoleId].Name);
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_SystemAdministratorHasPrivileges()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -311,29 +334,34 @@ public class SecurityRoleReaderTests : ReaderTestBase
         var result = await _reader.GetSecurityRolesAsync(rootBusinessUnitId, [], null, false);
 
         var sysAdmin = result[SystemAdministratorRoleId];
-        Assert.NotEmpty(sysAdmin.Privileges);
+        var read = sysAdmin.Privileges["account"][AccessRights.ReadAccess];
+        Assert.Equal(PrivilegeDepth.Global, read.PrivilegeDepth);
+        Assert.True(read.CanBeGlobal);
+        Assert.Equal(PrivilegeDepth.Basic, result[BasicUserRoleId].Privileges["account"][AccessRights.ReadAccess].PrivilegeDepth);
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_AllRolesHaveNames()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
 
         var result = await _reader.GetSecurityRolesAsync(rootBusinessUnitId, [], null, false);
 
+        Assert.NotEmpty(result);
         foreach (var role in result.Values)
         {
             Assert.False(string.IsNullOrEmpty(role.Name), $"Role {role.RoleId} is missing a name");
         }
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_DictionaryKeyMatchesRoleId()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
 
         var result = await _reader.GetSecurityRolesAsync(rootBusinessUnitId, [], null, false);
 
+        Assert.NotEmpty(result);
         foreach (var kvp in result)
         {
             Assert.Equal(kvp.Key, kvp.Value.RoleId);
@@ -341,7 +369,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         }
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_RolesWithPrivilegesHaveValidDepth()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -369,7 +397,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         }
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_PrivilegesHaveValidAccessRights()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;
@@ -387,7 +415,7 @@ public class SecurityRoleReaderTests : ReaderTestBase
         }
     }
 
-    [Fact(Skip = "XrmMockup doesn't populate privilege/roleprivileges/privilegeobjecttypecodes entities")]
+    [Fact]
     public async Task GetSecurityRolesAsync_ConsistentResultsOnMultipleCalls()
     {
         var rootBusinessUnitId = Crm.RootBusinessUnit.Id;

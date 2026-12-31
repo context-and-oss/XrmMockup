@@ -15,7 +15,7 @@ namespace DG.Tools.XrmMockup
             var user = core.GetDbRow(new EntityReference("systemuser", userRef.Id == default(Guid) ? core.AdminUserRef.Id : userRef.Id));
             ret.Results.Add("UserId", user.Id);
             ret.Results.Add("BusinessUnitId", user.GetColumn<DbRow>("businessunitid").Id);
-            ret.Results.Add("OrganizationId", default(Guid));
+            ret.Results.Add("OrganizationId", core.OrganizationId);
             return ret;
         }
     }

@@ -150,7 +150,7 @@ public class EntityMetadataReaderTests : ReaderTestBase
     /// This test would pass against a real Dataverse environment.
     /// The bug was: using c.Id instead of c.ObjectId in the LINQ query in GetEntityComponentIdsFromSolution.
     /// </remarks>
-    [Fact(Skip = "XrmMockup does not support storing objectid attribute on solutioncomponent entities")]
+    [Fact]
     public async Task GetEntityMetadataAsync_WithSolutionName_AndEntityComponents_ReturnsEntitiesFromSolution()
     {
         // Arrange: Create publisher
@@ -183,13 +183,14 @@ public class EntityMetadataReaderTests : ReaderTestBase
 
         // Arrange: Create SolutionComponent linking the entity to the solution
         // This tests that ObjectId (entity metadata ID) is used, not the SolutionComponent's own Id
-        // Use late-bound to ensure all attributes are set correctly
+        // Populate the read-only system fields rather than issuing an SDK create.
         var solutionComponentId = Guid.NewGuid();
-        var solutionComponent = new Entity(SolutionComponent.EntityLogicalName, solutionComponentId);
-        solutionComponent["solutionid"] = new EntityReference(Solution.EntityLogicalName, solutionId);
-        solutionComponent["componenttype"] = new OptionSetValue((int)componenttype.Entity);
-        solutionComponent["objectid"] = accountMetadataId;
-        Service.Create(solutionComponent);
+        Crm.PopulateWith(new SolutionComponent(solutionComponentId)
+        {
+            SolutionId = solution.ToEntityReference(),
+            ComponentType = componenttype.Entity,
+            ObjectId = accountMetadataId
+        });
 
         // Verify: Check the component was created and can be queried
         var retrievedComponent = Service.Retrieve(

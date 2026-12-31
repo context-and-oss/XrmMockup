@@ -41,27 +41,18 @@ namespace DG.XrmMockupTest
         }
 
 
-        [Fact(Skip = "Disagreement over test")]
-        // majakubowski: 
-        // I don't agree with this test - I don't have experience with earlier version than 2015, 
-        // but from this version all boolean attributes are set to default values also when created via SDK 
-        public void TestCreateDefaultValues()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CreateAppliesBooleanDefaultUnlessExplicitlySet(bool useUi)
         {
-            using (var context = new Xrm(orgAdminUIService))
-            {
-                var account = new Account();
-                account.Id = orgAdminService.Create(account);
+            var service = useUi ? orgAdminUIService : orgAdminService;
+            var defaultId = service.Create(new Account());
+            var explicitId = service.Create(new Account { DoNotPhone = true });
 
-                var retrieved = orgAdminService.Retrieve(Account.EntityLogicalName, account.Id, new ColumnSet(true)) as Account;
-                Assert.Null(retrieved.DoNotPhone);
-
-                var anotherAccount = new Account();
-                anotherAccount.Id = orgAdminUIService.Create(anotherAccount);
-
-                retrieved = orgAdminUIService.Retrieve(Account.EntityLogicalName, anotherAccount.Id, new ColumnSet(true)) as Account;
-                Assert.True(retrieved.DoNotPhone.HasValue);
-                Assert.False(retrieved.DoNotPhone.Value);
-            }
+            var columns = new ColumnSet("donotphone");
+            Assert.False(service.Retrieve(Account.EntityLogicalName, defaultId, columns).ToEntity<Account>().DoNotPhone);
+            Assert.True(service.Retrieve(Account.EntityLogicalName, explicitId, columns).ToEntity<Account>().DoNotPhone);
         }
 
         [Fact]

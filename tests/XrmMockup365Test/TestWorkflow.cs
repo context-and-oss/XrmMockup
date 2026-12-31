@@ -13,21 +13,19 @@ namespace DG.XrmMockupTest
     {
         public TestWorkflow(XrmMockupFixture fixture) : base(fixture) { }
 
-        //[Fact]
+        [Fact]
         public void TestWorkflowWhichUpdatesParent()
         {
             crm.DisableRegisteredPlugins(true);
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "IncrementNumberofChildren.xml"));
+            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "OtherWorkflows", "IncrementParentCounter.xml"));
 
-            var parent = new Entity("mock_parent");
+            var parent = new ctx_parent();
             parent.Id = orgAdminService.Create(parent);
+            orgAdminService.Create(new ctx_child { ctx_ParentId = parent.ToEntityReference() });
+            Assert.Equal(1, orgAdminService.Retrieve<ctx_parent>(parent.Id).ctx_WholeNumber);
 
-            var child = new Entity("mock_child");
-            child["mock_parentid"] = parent.ToEntityReference();
-            child.Id = orgAdminService.Create(child);
-
-            var checkParent = orgAdminService.Retrieve("mock_parent", parent.Id, new ColumnSet(true));
-            Assert.Equal(1, checkParent.GetAttributeValue<int>("mock_numberofchildren"));
+            orgAdminService.Create(new ctx_child { ctx_ParentId = parent.ToEntityReference() });
+            Assert.Equal(2, orgAdminService.Retrieve<ctx_parent>(parent.Id).ctx_WholeNumber);
         }
 
         [Fact]
