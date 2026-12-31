@@ -17,17 +17,18 @@ public class GetBaseOrganizationTests : ReaderTestBase
         _reader = new CR.OrganizationReader(ServiceProvider, logger);
     }
 
-    [Fact(Skip = "XrmMockup fails to format organization attribute values due to missing metadata")]
+    [Fact]
     public async Task GetBaseOrganizationAsync_ReturnsOrganization()
     {
         var result = await _reader.GetBaseOrganizationAsync();
 
         Assert.NotNull(result);
         Assert.NotEqual(Guid.Empty, result.Id);
+        Assert.Equal(ServiceProvider.ConnectedOrgId, result.Id);
         Assert.Equal("organization", result.LogicalName);
     }
 
-    [Fact(Skip = "XrmMockup fails to format organization attribute values due to missing metadata")]
+    [Fact]
     public async Task GetBaseOrganizationAsync_ReturnsOrganizationWithAttributes()
     {
         var result = await _reader.GetBaseOrganizationAsync();

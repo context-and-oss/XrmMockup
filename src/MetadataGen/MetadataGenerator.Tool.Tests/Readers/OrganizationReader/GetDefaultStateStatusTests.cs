@@ -1,3 +1,6 @@
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Query;
+using NSubstitute;
 using Xunit;
 using CR = XrmMockup.MetadataGenerator.Core.Readers;
 using XrmMockup.MetadataGenerator.Tool.Context;
@@ -7,9 +10,6 @@ namespace XrmMockup.MetadataGenerator.Tool.Tests.Readers.OrganizationReader;
 
 /// <summary>
 /// Tests for OrganizationReader.GetDefaultStateStatusAsync.
-/// Note: XrmMockup doesn't properly support the statusmap entity.
-/// When creating statusmap records, the objecttypecode attribute is not returned on queries.
-/// These tests would require a real Dataverse instance.
 /// </summary>
 public class GetDefaultStateStatusTests : ReaderTestBase
 {
@@ -21,7 +21,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
         _reader = new CR.OrganizationReader(ServiceProvider, logger);
     }
 
-    [Fact(Skip = "XrmMockup doesn't return objecttypecode from statusmap entities")]
+    [Fact]
     public async Task GetDefaultStateStatusAsync_ReturnsDefaultStatuses()
     {
         // Arrange - Create status map entities in XrmMockup
@@ -32,7 +32,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
             Status = 1,
             IsDefault = true
         };
-        Service.Create(statusMap1);
+        Crm.PopulateWith(statusMap1);
 
         var statusMap2 = new StatusMap(Guid.NewGuid())
         {
@@ -41,7 +41,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
             Status = 1,
             IsDefault = true
         };
-        Service.Create(statusMap2);
+        Crm.PopulateWith(statusMap2);
 
         // Act
         var result = await _reader.GetDefaultStateStatusAsync([Account.EntityLogicalName, Contact.EntityLogicalName]);
@@ -54,7 +54,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
         Assert.Equal(1, result[Contact.EntityLogicalName][0]);
     }
 
-    [Fact(Skip = "XrmMockup doesn't return objecttypecode from statusmap entities")]
+    [Fact]
     public async Task GetDefaultStateStatusAsync_WithMultipleStates_GroupsByEntity()
     {
         // Arrange - Create status map entities with multiple states using entity in our metadata
@@ -65,7 +65,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
             Status = 1,
             IsDefault = true
         };
-        Service.Create(statusMapActive);
+        Crm.PopulateWith(statusMapActive);
 
         var statusMapInactive = new StatusMap(Guid.NewGuid())
         {
@@ -74,7 +74,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
             Status = 2,
             IsDefault = true
         };
-        Service.Create(statusMapInactive);
+        Crm.PopulateWith(statusMapInactive);
 
         // Act
         var result = await _reader.GetDefaultStateStatusAsync([SystemUser.EntityLogicalName]);
@@ -87,7 +87,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
         Assert.Equal(2, result[SystemUser.EntityLogicalName][1]); // Inactive state's default status
     }
 
-    [Fact(Skip = "XrmMockup doesn't return objecttypecode from statusmap entities")]
+    [Fact]
     public async Task GetDefaultStateStatusAsync_WithNonDefaultStatus_ExcludesNonDefault()
     {
         // Arrange - Create status map entities with default and non-default using entity in our metadata
@@ -98,16 +98,16 @@ public class GetDefaultStateStatusTests : ReaderTestBase
             Status = 1,
             IsDefault = true
         };
-        Service.Create(defaultStatus);
+        Crm.PopulateWith(defaultStatus);
 
         var nonDefaultStatus = new StatusMap(Guid.NewGuid())
         {
             ObjectTypeCode = Team.EntityLogicalName,
-            State = 0,
+            State = 1,
             Status = 2,
             IsDefault = false
         };
-        Service.Create(nonDefaultStatus);
+        Crm.PopulateWith(nonDefaultStatus);
 
         // Act
         var result = await _reader.GetDefaultStateStatusAsync([Team.EntityLogicalName]);
@@ -128,39 +128,31 @@ public class GetDefaultStateStatusTests : ReaderTestBase
         Assert.IsType<Dictionary<string, Dictionary<int, int>>>(result);
     }
 
-    [Fact(Skip = "XrmMockup doesn't return objecttypecode from statusmap entities")]
+    [Fact]
     public async Task GetDefaultStateStatusAsync_WithDuplicateStateForEntity_UsesFirstDefault()
     {
-        // Arrange - Two defaults for the same state (should only keep first one)
-        var statusMap1 = new StatusMap(Guid.NewGuid())
-        {
-            ObjectTypeCode = Solution.EntityLogicalName,
-            State = 0,
-            Status = 1,
-            IsDefault = true
-        };
-        Service.Create(statusMap1);
+        // Database enumeration is unordered. Supply two pages in a known order.
+        var service = Substitute.For<IOrganizationService>();
+        var first = new StatusMap { ObjectTypeCode = Solution.EntityLogicalName, State = 0, Status = 1, IsDefault = true };
+        var second = new StatusMap { ObjectTypeCode = Solution.EntityLogicalName, State = 0, Status = 99, IsDefault = true };
+        var otherState = new StatusMap { ObjectTypeCode = Solution.EntityLogicalName, State = 1, Status = 2, IsDefault = true };
+        service.RetrieveMultiple(Arg.Is<QueryExpression>(q => q.EntityName == StatusMap.EntityLogicalName && q.PageInfo.PageNumber == 1))
+            .Returns(new EntityCollection([first]) { MoreRecords = true, PagingCookie = "next" });
+        service.RetrieveMultiple(Arg.Is<QueryExpression>(q => q.PageInfo.PageNumber == 2 && q.PageInfo.PagingCookie == "next"))
+            .Returns(new EntityCollection([second, otherState]));
+        var reader = new CR.OrganizationReader(new MockOrganizationServiceProvider(service), CreateLogger<CR.OrganizationReader>());
 
-        var statusMap2 = new StatusMap(Guid.NewGuid())
-        {
-            ObjectTypeCode = Solution.EntityLogicalName,
-            State = 0,
-            Status = 99, // Different status for same state
-            IsDefault = true
-        };
-        Service.Create(statusMap2);
-
-        // Act
-        var result = await _reader.GetDefaultStateStatusAsync([Solution.EntityLogicalName]);
+        var result = await reader.GetDefaultStateStatusAsync([Solution.EntityLogicalName]);
 
         // Assert
         Assert.NotNull(result);
         Assert.True(result.ContainsKey(Solution.EntityLogicalName));
-        Assert.Single(result[Solution.EntityLogicalName]);
+        Assert.Equal(2, result[Solution.EntityLogicalName].Count);
+        Assert.Equal(2, result[Solution.EntityLogicalName][1]);
         Assert.Equal(1, result[Solution.EntityLogicalName][0]); // First one should win
     }
 
-    [Fact(Skip = "XrmMockup doesn't return objecttypecode from statusmap entities")]
+    [Fact]
     public async Task GetDefaultStateStatusAsync_WithManyEntities_GroupsCorrectly()
     {
         // Arrange - Create status maps for multiple entities using entities in our metadata
@@ -175,7 +167,7 @@ public class GetDefaultStateStatusTests : ReaderTestBase
                 Status = statusIndex++,
                 IsDefault = true
             };
-            Service.Create(statusMap);
+            Crm.PopulateWith(statusMap);
         }
 
         // Act
@@ -183,9 +175,10 @@ public class GetDefaultStateStatusTests : ReaderTestBase
 
         // Assert
         Assert.NotNull(result);
-        foreach (var entity in entities)
+        Assert.Equal(entities.Length, result.Count);
+        for (var i = 0; i < entities.Length; i++)
         {
-            Assert.True(result.ContainsKey(entity));
+            Assert.Equal(10 + i, result[entities[i]][0]);
         }
     }
 }

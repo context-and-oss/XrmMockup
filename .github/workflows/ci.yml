@@ -44,8 +44,11 @@ jobs:
       - name: Build solution
         run: dotnet build --configuration Release --no-restore
 
-      - name: Run tests
-        run: dotnet test --configuration Release --no-build --verbosity normal
+      - name: Run .NET 10 tests
+        run: dotnet test XrmMockup.slnx --framework net10.0 --configuration Release --no-build --verbosity normal -- RunConfiguration.TreatNoTestsAsError=true
+
+      - name: Run full .NET Framework 4.8 engine suite
+        run: dotnet test tests/XrmMockup365Test/XrmMockup365Test.csproj --framework net48 --configuration Release --no-build --verbosity normal -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Pack XrmMockup365
         run: dotnet pack src/XrmMockup365/XrmMockup365.csproj --configuration Release --no-build --output ./nupkg

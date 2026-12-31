@@ -106,6 +106,9 @@ namespace DG.XrmMockupTest
         }
 
         [Theory]
+        // Exercise both ISOWeek and the .NET Framework calendar fallback across ISO year boundaries.
+        [InlineData("ISOWeekNum(Date(2019, 12, 30))", 1)]
+        [InlineData("ISOWeekNum(Date(2021, 1, 1))", 53)]
         [InlineData("ISOWeekNum(Date(2025, 1, 1))", 1)] // Returns the ISO week number of a date/time value.
         [InlineData("IsUTCToday(DateTime(2025, 1, 1, 12, 30, 40))", false)] // Checks whether a date/time value is sometime today in Coordinated Universal Time (UTC).
         [InlineData("IsUTCToday(Now())", true)]

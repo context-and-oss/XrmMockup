@@ -60,7 +60,9 @@ targets and preserve `DATAVERSE_SERVICE_CLIENT` conditional code where SDK APIs 
 # Match CI validation
 dotnet restore XrmMockup.slnx
 dotnet build XrmMockup.slnx --configuration Release --no-restore
-dotnet test XrmMockup.slnx --configuration Release --no-build
+dotnet test XrmMockup.slnx --framework net10.0 --configuration Release --no-build -- RunConfiguration.TreatNoTestsAsError=true
+# Windows: run the same engine tests with the Framework SDK and runtime.
+dotnet test tests/XrmMockup365Test/XrmMockup365Test.csproj --framework net48 --configuration Release --no-build -- RunConfiguration.TreatNoTestsAsError=true
 
 # Focused engine tests (net10.0 avoids trying to run .NET Framework tests on non-Windows)
 dotnet test tests/XrmMockup365Test/XrmMockup365Test.csproj --framework net10.0 --filter "FullyQualifiedName~TestCreate"

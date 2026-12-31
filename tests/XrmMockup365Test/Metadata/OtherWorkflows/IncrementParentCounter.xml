@@ -1,0 +1,169 @@
+<Entity xmlns="http://schemas.microsoft.com/xrm/2011/Contracts" xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Attributes xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+    <KeyValuePairOfstringanyType>
+      <a:key>category</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>0</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>statecode</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>statuscode</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>2</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>createstage</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>40</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>triggeroncreate</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:boolean">true</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>xaml</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string"><![CDATA[<Activity
+          xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+          xmlns:mxs="clr-namespace:Microsoft.Xrm.Sdk;assembly=Microsoft.Xrm.Sdk"
+          xmlns:mxswa="clr-namespace:Microsoft.Xrm.Sdk.Workflow.Activities;assembly=Microsoft.Xrm.Sdk.Workflow"
+          xmlns:s="clr-namespace:System;assembly=mscorlib"
+          xmlns:scg="clr-namespace:System.Collections.Generic;assembly=mscorlib"
+          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <x:Members>
+    <x:Property Name="InputEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+    <x:Property Name="CreatedEntities" Type="InArgument(scg:IDictionary(x:String, mxs:Entity))"/>
+  </x:Members>
+  <mxswa:Workflow>
+    <Sequence DisplayName="UpdateStep3">
+      <Sequence.Variables>
+        <Variable x:TypeArguments="x:Object" Name="UpdateStep3_1"/>
+        <Variable x:TypeArguments="x:Object" Name="UpdateStep3_2"/>
+        <Variable x:TypeArguments="x:Object" Name="UpdateStep3_3"/>
+        <Variable x:TypeArguments="x:Object" Name="UpdateStep3_4"/>
+        <Variable x:TypeArguments="x:Object" Name="UpdateStep3_5"/>
+      </Sequence.Variables>
+      <Assign x:TypeArguments="mxs:Entity" To="[CreatedEntities(&quot;related_ctx_parentid#ctx_parent#Temp&quot;)]" Value="[New Entity(&quot;ctx_parent&quot;)]"/>
+      <Assign x:TypeArguments="s:Guid" To="[CreatedEntities(&quot;related_ctx_parentid#ctx_parent#Temp&quot;).Id]" Value="[InputEntities(&quot;related_ctx_parentid#ctx_parent&quot;).Id]"/>
+      <mxswa:GetEntityProperty Attribute="ctx_wholenumber" Entity="[InputEntities(&quot;related_ctx_parentid#ctx_parent&quot;)]" EntityName="ctx_parent" Value="[UpdateStep3_3]">
+        <mxswa:GetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+        </mxswa:GetEntityProperty.TargetType>
+      </mxswa:GetEntityProperty>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateExpression, Microsoft.Crm.Workflow" DisplayName="EvaluateExpression">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:String" x:Key="ExpressionOperator">SelectFirstNonNull</InArgument>
+          <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { UpdateStep3_3 }]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[UpdateStep3_2]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateExpression, Microsoft.Crm.Workflow" DisplayName="EvaluateExpression">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:String" x:Key="ExpressionOperator">CreateCrmType</InArgument>
+          <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { Microsoft.Xrm.Sdk.Workflow.WorkflowPropertyType.Integer, &quot;1&quot; }]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[UpdateStep3_5]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateExpression, Microsoft.Crm.Workflow" DisplayName="EvaluateExpression">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:String" x:Key="ExpressionOperator">SelectFirstNonNull</InArgument>
+          <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { UpdateStep3_5 }]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[UpdateStep3_4]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateExpression, Microsoft.Crm.Workflow" DisplayName="EvaluateExpression">
+        <mxswa:ActivityReference.Arguments>
+          <InArgument x:TypeArguments="x:String" x:Key="ExpressionOperator">Add</InArgument>
+          <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { UpdateStep3_2, UpdateStep3_4 }]</InArgument>
+          <InArgument x:TypeArguments="s:Type" x:Key="TargetType">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+          <OutArgument x:TypeArguments="x:Object" x:Key="Result">[UpdateStep3_1]</OutArgument>
+        </mxswa:ActivityReference.Arguments>
+      </mxswa:ActivityReference>
+      <mxswa:SetEntityProperty Attribute="ctx_wholenumber" Entity="[CreatedEntities(&quot;related_ctx_parentid#ctx_parent#Temp&quot;)]" EntityName="ctx_parent" Value="[UpdateStep3_1]">
+        <mxswa:SetEntityProperty.TargetType>
+          <InArgument x:TypeArguments="s:Type">
+            <mxswa:ReferenceLiteral x:TypeArguments="s:Type" Value="x:Int32"/>
+          </InArgument>
+        </mxswa:SetEntityProperty.TargetType>
+      </mxswa:SetEntityProperty>
+      <mxswa:UpdateEntity DisplayName="UpdateStep3" Entity="[CreatedEntities(&quot;related_ctx_parentid#ctx_parent#Temp&quot;)]" EntityName="ctx_parent"/>
+      <Assign x:TypeArguments="mxs:Entity" To="[InputEntities(&quot;related_ctx_parentid#ctx_parent&quot;)]" Value="[CreatedEntities(&quot;related_ctx_parentid#ctx_parent#Temp&quot;)]"/>
+    </Sequence>
+  </mxswa:Workflow>
+</Activity>
+]]></a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>runas</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>ownerid</a:key>
+      <a:value i:type="EntityReference">
+        <Id>00000000-0000-0000-0000-000000000001</Id>
+        <KeyAttributes xmlns:b="http://schemas.microsoft.com/xrm/7.1/Contracts"/>
+        <LogicalName>systemuser</LogicalName>
+        <RowVersion i:nil="true"/>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>name</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">Increment Number of Children</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>mode</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>workflowid</a:key>
+      <a:value xmlns:b="http://schemas.microsoft.com/2003/10/Serialization/" i:type="b:guid">a352539f-0be8-4fdb-b4d2-62c59e31cdcf</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>scope</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>4</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>primaryentity</a:key>
+      <a:value xmlns:b="http://www.w3.org/2001/XMLSchema" i:type="b:string">ctx_child</a:value>
+    </KeyValuePairOfstringanyType>
+    <KeyValuePairOfstringanyType>
+      <a:key>type</a:key>
+      <a:value i:type="OptionSetValue">
+        <Value>1</Value>
+      </a:value>
+    </KeyValuePairOfstringanyType>
+  </Attributes>
+  <EntityState i:nil="true"/>
+  <FormattedValues xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <Id>a352539f-0be8-4fdb-b4d2-62c59e31cdcf</Id>
+  <KeyAttributes xmlns:a="http://schemas.microsoft.com/xrm/7.1/Contracts" xmlns:b="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <LogicalName>workflow</LogicalName>
+  <RelatedEntities xmlns:a="http://schemas.datacontract.org/2004/07/System.Collections.Generic"/>
+  <RowVersion i:nil="true"/>
+</Entity>

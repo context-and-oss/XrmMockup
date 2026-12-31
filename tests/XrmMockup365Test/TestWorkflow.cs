@@ -1,9 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xrm.Sdk.Query;
 using System.IO;
 using DG.Tools.XrmMockup;
 using DG.XrmFramework.BusinessDomain.ServiceContext;
+using WorkflowExecuter;
 using Xunit;
 using Microsoft.Xrm.Sdk;
 
@@ -13,21 +15,19 @@ namespace DG.XrmMockupTest
     {
         public TestWorkflow(XrmMockupFixture fixture) : base(fixture) { }
 
-        //[Fact]
+        [Fact]
         public void TestWorkflowWhichUpdatesParent()
         {
             crm.DisableRegisteredPlugins(true);
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "IncrementNumberofChildren.xml"));
+            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "OtherWorkflows", "IncrementParentCounter.xml"));
 
-            var parent = new Entity("mock_parent");
+            var parent = new ctx_parent();
             parent.Id = orgAdminService.Create(parent);
+            orgAdminService.Create(new ctx_child { ctx_ParentId = parent.ToEntityReference() });
+            Assert.Equal(1, orgAdminService.Retrieve<ctx_parent>(parent.Id).ctx_WholeNumber);
 
-            var child = new Entity("mock_child");
-            child["mock_parentid"] = parent.ToEntityReference();
-            child.Id = orgAdminService.Create(child);
-
-            var checkParent = orgAdminService.Retrieve("mock_parent", parent.Id, new ColumnSet(true));
-            Assert.Equal(1, checkParent.GetAttributeValue<int>("mock_numberofchildren"));
+            orgAdminService.Create(new ctx_child { ctx_ParentId = parent.ToEntityReference() });
+            Assert.Equal(2, orgAdminService.Retrieve<ctx_parent>(parent.Id).ctx_WholeNumber);
         }
 
         [Fact]
@@ -345,96 +345,60 @@ namespace DG.XrmMockupTest
             }
         }
 
-        /* DISABLED: these (already non-[Fact]) workflow type-conversion tests operate on the Lead entity
-           and Lead-targeted workflow definitions, both removed from the environment. Migrating them would
-           require re-authoring the workflow XML against an available entity. Retained for reference.
-        //[Fact]
+        private string RunAccountDescriptionWorkflow(Account account)
+        {
+            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "OtherWorkflows", "AccountDescription.xml"));
+            var id = orgAdminService.Create(account);
+            return orgAdminUIService.Retrieve<Account>(id).Description;
+        }
+
+        [Fact]
         public void TestClear()
         {
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "TestClear.xml"));
-            var service = crm.GetAdminService();
-            var lead = new Lead
-            {
-                Subject = "test"
-            };
-
-            lead.Id = service.Create(lead);
-
-            var retrieved = orgAdminUIService.Retrieve(Lead.EntityLogicalName, lead.Id, new ColumnSet(true)) as Lead;
-            Assert.Null(retrieved.Subject);
+            Assert.Null(RunAccountDescriptionWorkflow(new Account { Description = "Clear me" }));
         }
 
-        //[Fact]
+        [Fact]
         public void TestTypeConvertingOptionsetToString()
         {
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "TestTypeConvertingOptionsetToString.xml"));
-            var service = crm.GetAdminService();
-            var lead = new Lead
-            {
-                LeadSourceCode = Lead_LeadSourceCode.TradeShow
-            };
-
-            lead.Id = service.Create(lead);
-
-            var retrieved = orgAdminUIService.Retrieve(Lead.EntityLogicalName, lead.Id, new ColumnSet(true)) as Lead;
-            Assert.Equal("Trade Show", retrieved.Description);
+            var account = new Account { IndustryCode = account_industrycode.BusinessServices };
+            Assert.Equal("Business Services", RunAccountDescriptionWorkflow(account));
         }
 
-        //[Fact]
+        [Theory]
+        [InlineData(true, "Do Not Allow")]
+        [InlineData(false, "Allow")]
+        public void BooleanToStringUsesSourceColumnLabel(bool doNotPhone, string expected)
+        {
+            var variables = new Dictionary<string, object> { ["source"] = new Account { DoNotPhone = doNotPhone } };
+            var read = new GetEntityProperty("donotphone", "source", Account.EntityLogicalName, "label", "String");
+
+            read.Execute(ref variables, TimeSpan.Zero, orgAdminService, null, null);
+
+            Assert.Equal(expected, variables["label"]);
+        }
+
+        [Fact]
         public void TestTypeConvertingEntityToString()
         {
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "TestTypeConvertingEntityToString.xml"));
-            var service = crm.GetAdminService();
-            var acc = new Account
-            {
-                Name = "Contoso Corp."
-            };
-            acc.Id = service.Create(acc);
-            var lead = new Lead
-            {
-                CustomerId = acc.ToEntityReference()
-            };
-
-            lead.Id = service.Create(lead);
-
-            var retrieved = orgAdminUIService.Retrieve(Lead.EntityLogicalName, lead.Id, new ColumnSet(true)) as Lead;
-            Assert.Equal(acc.Name, retrieved.Description);
+            var parent = new Account { Name = "Contoso Corp." };
+            parent.Id = orgAdminService.Create(parent);
+            var account = new Account { ParentAccountId = parent.ToEntityReference() };
+            Assert.Equal(parent.Name, RunAccountDescriptionWorkflow(account));
         }
 
-        //[Fact]
+        [Fact]
         public void TestTypeConvertingMoneyToString()
         {
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "TestTypeConvertingMoneyToString.xml"));
-            var service = crm.GetAdminService();
-            var lead = new Lead
-            {
-                Revenue = 997.98m
-            };
-
-            lead.Id = service.Create(lead);
-
-            var retrieved = orgAdminUIService.Retrieve(Lead.EntityLogicalName, lead.Id, new ColumnSet(true)) as Lead;
-            // TODO.. we should somewhere declare formating and currency should be from record
-            //Assert.Equal("997,98 zł", retrieved.Description);
-            Assert.Equal($"{lead.Revenue:C}", retrieved.Description);
+            var account = new Account { Revenue = 997.98m };
+            Assert.Equal($"{account.Revenue:C}", RunAccountDescriptionWorkflow(account));
         }
 
-        //[Fact]
+        [Fact]
         public void TestTypeConvertingIntToString()
         {
-            crm.AddWorkflow(Path.Combine("../../..", "Metadata", "Workflows", "TestTypeConvertingIntToString.xml"));
-            var service = crm.GetAdminService();
-            var lead = new Lead
-            {
-                NumberOfEmployees = 11111
-            };
-
-            lead.Id = service.Create(lead);
-
-            var retrieved = orgAdminUIService.Retrieve(Lead.EntityLogicalName, lead.Id, new ColumnSet(true)) as Lead;
-            // TODO.. we should somewhere declare formating
-            Assert.Equal($"{lead.NumberOfEmployees:N0}", retrieved.Description);
+            var account = new Account { NumberOfEmployees = 11111 };
+            Assert.Equal($"{account.NumberOfEmployees:N0}", RunAccountDescriptionWorkflow(account));
         }
-        */
     }
 }

@@ -11,31 +11,10 @@ namespace DG.Some.Namespace
     {
         protected override void Execute(CodeActivityContext executionContext)
         {
-            var traceService = executionContext.GetExtension<ITracingService>()
-                as ITracingService;
-            var workflowExecutionContext =
-                executionContext.GetExtension<IWorkflowContext>()
-                as IWorkflowContext;
-            var factory =
-                executionContext.GetExtension<IOrganizationServiceFactory>()
-                as IOrganizationServiceFactory;
-            var orgService =
-                factory.CreateOrganizationService(workflowExecutionContext.UserId)
-                as IOrganizationService;
-            var orgAdminService =
-                factory.CreateOrganizationService(null)
-                as IOrganizationService;
-
-            // Retrieve the id
-            var accountId = this.inputEntity.Get(executionContext).Id;
-
-            // Create a task entity
-            // var taskId = new ManagerAccount(
-            // traceService, workflowExecutionContext,
-            // orgService, orgAdminService).BarWorkflow(accountId);
-
-            // this.taskCreated.Set(executionContext,
-            // new EntityReference(Task.EntityLogicalName, taskId));
+            var trace = executionContext.GetExtension<ITracingService>();
+            var accountId = inputEntity.Get(executionContext).Id;
+            var date = someDate.Get(executionContext);
+            trace.Trace("AccountCustomActivity: {0}, {1}", accountId, date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
         }
 
         // Define Input/Output Arguments

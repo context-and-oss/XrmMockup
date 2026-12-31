@@ -1,3 +1,4 @@
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 using XrmMockup.MetadataGenerator.Core.Connection;
 
@@ -7,5 +8,5 @@ public sealed class MockOrganizationServiceProvider(IOrganizationService service
 {
     public IOrganizationService Service { get; } = service;
     public string ConnectedHost => "test.crm.dynamics.com";
-    public Guid ConnectedOrgId => new("22fe4299-c8bb-f011-89f5-000d3ab73c58");
+    public Guid ConnectedOrgId => ((WhoAmIResponse)Service.Execute(new WhoAmIRequest())).OrganizationId;
 }

@@ -45,6 +45,9 @@ namespace DG.Tools.XrmMockup.Database
             // EntityName attributes without an OptionSet store string values (entity logical names)
             if (attrMetadata.AttributeType.Value == AttributeTypeCode.EntityName)
             {
+                // Status maps use logical names even when the metadata supplies an option set.
+                if (attrMetadata.EntityLogicalName == "statusmap" && attrMetadata.LogicalName == "objecttypecode")
+                    return value is string;
                 if (attrMetadata is EnumAttributeMetadata enumAttr && enumAttr.OptionSet != null)
                 {
                     return value is int;
