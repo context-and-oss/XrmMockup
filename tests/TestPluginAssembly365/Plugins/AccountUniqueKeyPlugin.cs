@@ -1,7 +1,6 @@
 using DG.XrmFramework.BusinessDomain.ServiceContext;
-using Microsoft.Xrm.Sdk;
+using TestPluginAssembly365.Plugins.ServiceBased;
 using TestPluginAssembly365.Plugins.SyncAsyncTest;
-using XrmPluginCore;
 using XrmPluginCore.Enums;
 
 namespace DG.Some.Namespace
@@ -10,16 +9,10 @@ namespace DG.Some.Namespace
     {
         public AccountUniqueKeyPlugin()
         {
-#pragma warning disable CS0618
-            RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.PreOperation, Execute);
-            RegisterPluginStep<Account>(EventOperation.Update, ExecutionStage.PreOperation, Execute);
-#pragma warning restore CS0618
-        }
-
-        private void Execute(LocalPluginContext context)
-        {
-            if (context.PluginExecutionContext.SharedVariables.TryGetValue("tag", out var value))
-                ((Entity)context.PluginExecutionContext.InputParameters["Target"])["name"] = value;
+            RegisterStep<Account, AccountStepService>(EventOperation.Create, ExecutionStage.PreOperation,
+                service => service.ApplyTag);
+            RegisterStep<Account, AccountStepService>(EventOperation.Update, ExecutionStage.PreOperation,
+                service => service.ApplyTag);
         }
     }
 }

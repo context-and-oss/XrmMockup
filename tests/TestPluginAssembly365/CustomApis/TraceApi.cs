@@ -1,30 +1,33 @@
-namespace DG.Some.Namespace {
-    using System;
-    using XrmPluginCore;
-    using XrmPluginCore.Enums;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xrm.Sdk;
+using XrmPluginCore;
+using XrmPluginCore.Enums;
 
-    /// <summary>
-    /// Custom API that emits trace messages, used to verify grouped trace-log capture for custom APIs.
-    /// Registered as dg_TraceApi.
-    /// </summary>
+namespace DG.Some.Namespace
+{
     public class TraceApi : Plugin
     {
         public TraceApi()
         {
-            RegisterCustomAPI("TraceApi", Execute)
+            RegisterAPI<TraceApiService>(nameof(TraceApi), service => service.Trace)
                 .AddResponseProperty("Done", CustomApiParameterType.Boolean);
         }
 
-        protected void Execute(LocalPluginContext localContext)
-        {
-            if (localContext == null)
-            {
-                throw new ArgumentNullException("localContext");
-            }
+        protected override IServiceCollection OnBeforeBuildServiceProvider(IServiceCollection services)
+            => services.AddScoped<TraceApiService>();
+    }
 
-            localContext.TracingService.Trace("TraceApi running");
-            localContext.TracingService.Trace("TraceApi step {0}", 2);
-            localContext.PluginExecutionContext.OutputParameters["Done"] = true;
+    public sealed class TraceApiService
+    {
+        private readonly ITracingService tracing;
+
+        public TraceApiService(ITracingService tracing) => this.tracing = tracing;
+
+        public TraceApiResponse Trace()
+        {
+            tracing.Trace("TraceApi running");
+            tracing.Trace("TraceApi step {0}", 2);
+            return new TraceApiResponse(true);
         }
     }
 }

@@ -5,7 +5,7 @@ using DG.Tools.XrmMockup;
 using DG.XrmFramework.BusinessDomain.ServiceContext;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
-using XrmPluginCore;
+using Microsoft.Extensions.DependencyInjection;
 using XrmPluginCore.Enums;
 using Xunit;
 using OperationProbe = System.Action<Microsoft.Xrm.Sdk.IPluginExecutionContext, System.DateTime, Microsoft.Xrm.Sdk.IOrganizationService>;
@@ -19,7 +19,8 @@ namespace DG.XrmMockupTest
         public TestOperationCreatedOn(XrmMockupFixture fixture) : base(fixture)
         {
             crm.DisableRegisteredPlugins(true);
-            crm.RegisterAdditionalPlugins(PluginRegistrationScope.Temporary, typeof(OperationCreatedOnPlugin));
+            crm.RegisterAdditionalPlugins(PluginRegistrationScope.Temporary,
+                typeof(OperationCreatedOnPlugin), typeof(AsyncOperationCreatedOnPlugin));
         }
 
         [Theory]
@@ -172,24 +173,47 @@ namespace DG.XrmMockupTest
         }
 
         // Nested so fixture assembly scanning does not register this probe for other tests.
-        public class OperationCreatedOnPlugin : XrmPluginCore.Plugin
+        public abstract class ProbePlugin : XrmPluginCore.Plugin
+        {
+            protected override IServiceCollection OnBeforeBuildServiceProvider(IServiceCollection services)
+                => services.AddScoped<ProbeService>();
+        }
+
+        public class OperationCreatedOnPlugin : ProbePlugin
         {
             public OperationCreatedOnPlugin()
             {
-#pragma warning disable CS0618 // Match the existing test plugin registration convention.
-                RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.PreValidation, Execute);
-                RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.PreOperation, Execute);
-                RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.PostOperation, Execute);
-                RegisterPluginStep<Account>(EventOperation.Create, ExecutionStage.PostOperation, Execute)
+                RegisterStep<Account, ProbeService>(EventOperation.Create, ExecutionStage.PreValidation, s => s.Observe());
+                RegisterStep<Account, ProbeService>(EventOperation.Create, ExecutionStage.PreOperation, s => s.Observe());
+                RegisterStep<Account, ProbeService>(EventOperation.Create, ExecutionStage.PostOperation, s => s.Observe());
+            }
+        }
+
+        // XrmPluginCore allows only one registration per entity/message/stage in each plugin.
+        public class AsyncOperationCreatedOnPlugin : ProbePlugin
+        {
+            public AsyncOperationCreatedOnPlugin()
+            {
+                RegisterStep<Account, ProbeService>(EventOperation.Create, ExecutionStage.PostOperation, s => s.Observe())
                     .SetExecutionMode(ExecutionMode.Asynchronous);
-#pragma warning restore CS0618
+            }
+        }
+
+        public class ProbeService
+        {
+            private readonly IPluginExecutionContext context;
+            private readonly IOrganizationService service;
+
+            public ProbeService(IPluginExecutionContext context, IOrganizationServiceFactory factory)
+            {
+                this.context = context;
+                service = factory.CreateOrganizationService(context.UserId);
             }
 
-            protected void Execute(LocalPluginContext localContext)
+            public void Observe()
             {
-                var context = localContext.PluginExecutionContext;
                 var probe = (OperationProbe)context.InputParameters[ProbeParameter];
-                probe(context, context.OperationCreatedOn, localContext.OrganizationService);
+                probe(context, context.OperationCreatedOn, service);
             }
         }
     }

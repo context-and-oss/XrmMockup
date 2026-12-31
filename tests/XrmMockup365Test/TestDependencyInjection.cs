@@ -63,9 +63,9 @@ namespace DG.XrmMockupTest
                 Assert.Equal(4, tasks.Count);
 
                 Assert.Collection(tasks,
-                    t => Assert.Equal($"10 {nameof(IAccountService)}.{nameof(IAccountService.HandleUpdate)}(PostImage postImage) - PostImage ParentAccount: null", t.Subject),
+                    t => Assert.Equal($"10 {nameof(IAccountService)}.{nameof(IAccountService.HandlePostImage)}(PostImage postImage) - PostImage ParentAccount: null", t.Subject),
                     t => Assert.Equal($"20 {nameof(IAccountService)}.{nameof(IAccountService.HandleUpdate)}(PreImage preImage) - PreImage ParentAccount: {parentAccountId}", t.Subject),
-                    t => Assert.Equal($"30 {nameof(IAccountService)}.{nameof(IAccountService.HandleUpdate)}(PreImage preImage, PostImage postImage) - PreImage ParentAccountId: {parentAccountId}, PostImage ParentAccount: null", t.Subject),
+                    t => Assert.Equal($"30 {nameof(IAccountService)}.{nameof(IAccountService.HandlePrePostImage)}(PreImage preImage, PostImage postImage) - PreImage ParentAccountId: {parentAccountId}, PostImage ParentAccount: null", t.Subject),
                     t => Assert.Equal($"40 {nameof(IAccountService)}.{nameof(IAccountService.HandleUpdate)}() - AccountNumber: DI-456", t.Subject)
                 );
             }

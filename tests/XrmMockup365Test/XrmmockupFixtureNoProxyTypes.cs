@@ -1,6 +1,7 @@
 ﻿using DG.Some.Namespace;
 using DG.Tools.XrmMockup;
 using XrmPluginCore;
+using TestPluginAssembly365.Plugins.ServiceBased;
 using System;
 
 public class XrmMockupFixtureNoProxyTypes : IDisposable
@@ -19,7 +20,7 @@ public class XrmMockupFixtureNoProxyTypes : IDisposable
             {
                 _sharedSettings = new XrmMockupSettings
                 {
-                    BasePluginTypes = new Type[] { typeof(Plugin), typeof(PluginNonDaxif) },
+                    BasePluginTypes = new Type[] { typeof(Plugin), typeof(PluginNonDaxif), typeof(DIPlugin) },
                     CodeActivityInstanceTypes = new Type[] { typeof(AccountWorkflowActivity) },
                     EnableProxyTypes = false,
                     IncludeAllWorkflows = false,

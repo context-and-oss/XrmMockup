@@ -1,35 +1,37 @@
-﻿namespace DG.Some.Namespace {
-    using System;
-    using Microsoft.Xrm.Sdk;
-    using XrmPluginCore;
-    using XrmPluginCore.Enums;
+using DG.XrmFramework.BusinessDomain.ServiceContext;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xrm.Sdk;
+using XrmPluginCore;
+using XrmPluginCore.Enums;
 
+namespace DG.Some.Namespace
+{
     public class CreateAccountApi : Plugin
     {
         public CreateAccountApi()
         {
-            RegisterCustomAPI("CreateAccount", Execute)
+            RegisterAPI<CreateAccountService>("CreateAccount", service => service.Create)
                 .AddRequestParameter("Name", CustomApiParameterType.String)
                 .AddResponseProperty("Name", CustomApiParameterType.String);
         }
 
-        protected void Execute(LocalPluginContext localContext)
+        protected override IServiceCollection OnBeforeBuildServiceProvider(IServiceCollection services)
+            => services.AddScoped<CreateAccountService>();
+    }
+
+    public sealed class CreateAccountService
+    {
+        private readonly IOrganizationService service;
+
+        public CreateAccountService(IPluginExecutionContext context, IOrganizationServiceFactory factory)
         {
-            if (localContext == null)
-            {
-                throw new ArgumentNullException("localContext");
-            }
+            service = factory.CreateOrganizationService(context.UserId);
+        }
 
-            var service = localContext.OrganizationService;
-
-            var name = localContext.PluginExecutionContext.InputParameters["Name"] as string;
-
-            service.Create(new Entity("account")
-            {
-                ["name"] = name
-            });
-
-            localContext.PluginExecutionContext.OutputParameters["Name"] = name;
+        public CreateAccountResponse Create(CreateAccountRequest request)
+        {
+            service.Create(new Account { Name = request.Name });
+            return new CreateAccountResponse(request.Name);
         }
     }
 }

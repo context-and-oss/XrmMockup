@@ -7,7 +7,11 @@ namespace TestPluginAssembly365.Plugins.ServiceBased
     {
         protected override IServiceCollection OnBeforeBuildServiceProvider(IServiceCollection services)
         {
-            return services.AddScoped<IAccountService, AccountService>();
+            return services.AddScoped<IAccountService, AccountService>()
+                .AddScoped<AccountStepService>()
+                .AddScoped<ContactStepService>()
+                .AddScoped<ActivityStepService>()
+                .AddScoped<DG.Some.Namespace.Test.ExecutionOrderService>();
         }
     }
 }

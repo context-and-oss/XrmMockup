@@ -10,6 +10,17 @@ namespace DG.XrmMockupTest
         public TestExecutionOrder(XrmMockupFixture fixture) : base(fixture) { crm.DisableRegisteredPlugins(true); }
 
         [Fact]
+        public void LegacyPluginReadsPostImageWhenTheUpdateOmitsName()
+        {
+            crm.RegisterAdditionalPlugins(Tools.XrmMockup.PluginRegistrationScope.Temporary, typeof(TestPlugin0));
+            var id = orgAdminService.Create(new Account { Name = "Legacy" });
+
+            orgAdminService.Update(new Account(id) { EMailAddress1 = "trigger@test.dk" });
+
+            Assert.Equal("LegacySync0", Account.Retrieve(orgAdminService, id, x => x.Name).Name);
+        }
+
+        [Fact]
         public void TestSyncWorkflowThenSyncPlugin()
         {
             crm.RegisterAdditionalPlugins(Tools.XrmMockup.PluginRegistrationScope.Temporary, typeof(Test1Plugin1));                             // Appends: pSync1

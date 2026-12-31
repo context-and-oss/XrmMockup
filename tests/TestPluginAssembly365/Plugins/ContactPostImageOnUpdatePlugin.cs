@@ -1,7 +1,6 @@
 using DG.XrmFramework.BusinessDomain.ServiceContext;
 using XrmPluginCore;
 using XrmPluginCore.Enums;
-using Microsoft.Xrm.Sdk;
 
 namespace DG.Some.Namespace
 {
@@ -9,14 +8,15 @@ namespace DG.Some.Namespace
     {
         public ContactPostImageOnUpdatePlugin()
         {
-#pragma warning disable CS0618 // Type or member is obsolete - disabled for testing purposes
+            // Regression: legacy context registration with an all-attributes post-image.
+#pragma warning disable CS0618, XPC3005
             RegisterPluginStep<Contact>(
                 EventOperation.Update,
                 ExecutionStage.PostOperation,
                 Execute)
                 .AddFilteredAttributes(c => c.Description)
                 .WithPostImage();
-#pragma warning restore CS0618
+#pragma warning restore CS0618, XPC3005
         }
 
         protected void Execute(LocalPluginContext localContext)
